@@ -1,0 +1,24 @@
+import { ErrorRequestHandler } from 'express'
+
+export class AppError extends Error {
+  constructor(
+    public status: number,
+    public code: string,
+    message: string,
+  ) {
+    super(message)
+  }
+}
+
+export const validation = (message: string) => new AppError(422, 'VALIDATION', message)
+
+export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
+  if (error instanceof AppError) {
+    res.status(error.status).json({ error: { code: error.code, message: error.message } })
+  } else if (error?.type === 'entity.parse.failed') {
+    res.status(400).json({ error: { code: 'BAD_JSON', message: 'Request body is not valid JSON.' } })
+  } else {
+    console.error(error)
+    res.status(500).json({ error: { code: 'INTERNAL', message: 'Something went wrong.' } })
+  }
+}

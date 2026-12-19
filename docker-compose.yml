@@ -1,0 +1,29 @@
+# Ledger: the app under test. `docker compose up -d --build --wait`, then open http://localhost:8080
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ledger
+      POSTGRES_PASSWORD: ledger
+      POSTGRES_DB: ledger
+    ports:
+      - "5433:5432" # the tests query the database directly
+    volumes:
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      # Over TCP, so it only passes once the init script has run and the real server is up.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ledger -d ledger"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  app:
+    build: ./app
+    environment:
+      DATABASE_URL: postgres://ledger:ledger@db:5432/ledger
+      JWT_SECRET: local-test-secret-not-for-production
+    ports:
+      - "8080:3000"
+    depends_on:
+      db:
+        condition: service_healthy
