@@ -21,6 +21,8 @@ h2 { font-size: 1rem; margin: 0 0 0.75rem; color: var(--muted); font-weight: 600
 .header nav { display: flex; gap: 1rem; }
 .who { margin-left: auto; color: var(--muted); font-size: 0.9rem; }
 .page { max-width: 960px; margin: 0 auto; padding: 1.25rem; display: grid; gap: 1rem; }
+/* Grid items default to min-width: auto and would stretch to fit wide tables; 0 lets the table scroll inside its card. */
+.page > * { min-width: 0; }
 .auth { max-width: 380px; margin: 10vh auto; padding: 0 1rem; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem; }
 form { display: grid; gap: 0.75rem; }
