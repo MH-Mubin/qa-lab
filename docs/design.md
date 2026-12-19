@@ -11,7 +11,7 @@ A deliberately small app with the kinds of risk real products carry.
 |---|---|
 | Sign up, log in | Password rules; JWT access token (15 min expiry); logout revokes the session server-side |
 | Two-factor login | TOTP (RFC 6238), optional per user; codes from the previous/next 30 s window accepted |
-| Wallet | Balance stored as integer cents; every user starts with 1,000.00 |
+| Wallet | Balance stored as integer cents; every user starts with 500.00 (below the daily limit, so the balance and limit boundaries can be tested separately) |
 | Transfer money | 0.01 ≤ amount ≤ balance; daily limit 1,000.00; no self-transfer; frozen accounts can't send or receive; `Idempotency-Key` stops double submits |
 | History | Own transactions only, paged |
 | Live notifications | WebSocket event to the receiver when money arrives |
@@ -71,7 +71,7 @@ docs/         test plan, strategy, test cases, traceability matrix, bug reports,
 
 ## 4. CI/CD and reports
 
-- **On every push / pull request:** typecheck + lint → Jest → start the stack → contract → Playwright (API, DB,
+- **On every push / pull request:** typecheck → Jest → start the stack → contract → Playwright (API, DB,
   real-time, E2E) → Newman → planted-bugs job. Pull requests run Chromium only; `main` runs every browser.
 - **Nightly:** JMeter load test and ZAP scan.
 - **Reports on GitHub Pages** (from `main`): Allure report with history, Newman report, JMeter dashboard, ZAP report.
