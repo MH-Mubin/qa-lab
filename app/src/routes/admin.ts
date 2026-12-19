@@ -3,6 +3,7 @@ import { writeAudit } from '../audit'
 import { currentUser, requireAdmin, requireAuth } from '../auth/middleware'
 import { pool, tx } from '../db'
 import { AppError, validation } from '../errors'
+import { parseId } from '../ids'
 
 export const adminRouter = Router()
 adminRouter.use(requireAuth, requireAdmin)
@@ -19,9 +20,9 @@ adminRouter.get('/users', async (req, res) => {
 })
 
 adminRouter.post('/users/:id/freeze', async (req, res) => {
-  const id = Number(req.params.id)
+  const id = parseId(req.params.id)
   const { frozen } = req.body ?? {}
-  if (!Number.isInteger(id) || id < 1) throw new AppError(404, 'NOT_FOUND', 'User not found.')
+  if (!id) throw new AppError(404, 'NOT_FOUND', 'User not found.')
   if (typeof frozen !== 'boolean') throw validation('frozen must be true or false.')
   const user = await tx(async (client) => {
     const { rows } = await client.query('SELECT role, frozen FROM users WHERE id = $1 FOR UPDATE', [id])

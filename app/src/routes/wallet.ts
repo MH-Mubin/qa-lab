@@ -4,6 +4,7 @@ import { writeAudit } from '../audit'
 import { currentUser, requireAuth } from '../auth/middleware'
 import { isUniqueViolation, pool, tx } from '../db'
 import { AppError, validation } from '../errors'
+import { parseId } from '../ids'
 import { checkTransfer, TRANSFER_MESSAGES } from '../rules/transfer-rules'
 
 export const walletRouter = Router()
@@ -114,8 +115,8 @@ walletRouter.get('/transactions', requireAuth, async (req, res) => {
 })
 
 walletRouter.get('/transactions/:id', requireAuth, async (req, res) => {
-  const id = Number(req.params.id)
-  const found = Number.isInteger(id) && id > 0
+  const id = parseId(req.params.id)
+  const found = id
     ? await findTransaction(pool, 't.id = $1 AND (t.from_user_id = $2 OR t.to_user_id = $2)', [id, currentUser(req).id])
     : null
   // Same 404 whether the transaction is missing or someone else's, so ids can't be probed.

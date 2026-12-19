@@ -6,7 +6,7 @@ export const SEED_PASSWORD = 'Passw0rd!'
 const USERS = [
   { email: 'admin@qa-lab.test', role: 'admin', totpSecret: null },
   { email: 'alice@qa-lab.test', role: 'user', totpSecret: null },
-  { email: 'bob@qa-lab.test', role: 'user', totpSecret: 'JBSWY3DPEHPK3PXP' },
+  { email: 'bob@qa-lab.test', role: 'user', totpSecret: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ' },
 ]
 
 export async function seed() {

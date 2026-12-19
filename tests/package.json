@@ -1,0 +1,21 @@
+{
+  "name": "qa-lab-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright API, database and end-to-end suites for Ledger",
+  "scripts": {
+    "test": "playwright test",
+    "test:api": "playwright test --project=api",
+    "test:e2e": "playwright test --project=chromium",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "allure-playwright": "^3.16.0",
+    "otplib": "^13.6.0",
+    "pg": "^8.23.1",
+    "typescript": "^5.9.3"
+  }
+}
