@@ -1,8 +1,7 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
+  push: # every branch, so work can be checked before it reaches main
   pull_request:
   workflow_dispatch:
 
@@ -29,7 +28,7 @@ jobs:
       - run: npm test -- --ci
 
   e2e:
-    name: API, database and browser tests (Playwright)
+    name: Contract, API, database, browser and Postman tests
     needs: unit
     runs-on: ubuntu-latest
     env:
@@ -43,23 +42,40 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: tests/package-lock.json
+          cache-dependency-path: |
+            contract/package-lock.json
+            tests/package-lock.json
       - name: Start Ledger and PostgreSQL
         run: docker compose up -d --build --wait
-      - name: Install test dependencies
+      - name: Contract tests (Pactum + Ajv), the fast gate
+        working-directory: contract
+        run: npm ci && npm test -- --ci
+      - name: Install Playwright
         working-directory: tests
         run: npm ci && npx playwright install --with-deps $BROWSERS
-      - name: Run Playwright
+      - name: Playwright (API, database, real-time, security, browsers)
         working-directory: tests
         run: npx playwright test $PROJECTS
+      - name: Postman collection (Newman)
+        working-directory: postman
+        run: |
+          npm install --global newman@6.2.3 newman-reporter-allure@3.16.0
+          newman run ledger.postman_collection.json -e local.postman_environment.json -r cli,allure
       - name: App logs
         if: failure()
         run: docker compose logs app
+      - name: Collect results from every tool
+        if: always()
+        run: |
+          mkdir -p allure-results
+          for dir in contract/allure-results tests/allure-results postman/allure-results; do
+            if [ -d "$dir" ]; then cp -r "$dir"/. allure-results/; fi
+          done
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: allure-results
-          path: tests/allure-results
+          path: allure-results
           retention-days: 14
       - uses: actions/upload-artifact@v7
         if: failure()
@@ -67,6 +83,31 @@ jobs:
           name: playwright-traces
           path: tests/test-results
           retention-days: 7
+
+  bug-hunt:
+    name: Bug hunt (every planted bug must be caught)
+    needs: unit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            contract/package-lock.json
+            tests/package-lock.json
+      - name: Start Ledger and PostgreSQL
+        run: docker compose up -d --build --wait
+      - name: Install test packages
+        run: |
+          (cd contract && npm ci)
+          (cd tests && npm ci && npx playwright install --with-deps chromium)
+      - name: Hunt
+        run: node scripts/bug-hunt.mjs
+      - name: App logs
+        if: failure()
+        run: docker compose logs app
 
   report:
     name: Publish the Allure report
@@ -103,6 +144,7 @@ jobs:
           App=Ledger (docker compose: Node 22, PostgreSQL 16)
           Commit=${GITHUB_SHA::7}
           Browsers=Chromium, Firefox, WebKit, Pixel 7, iPhone 14
+          Tools=Jest + Pactum + Ajv (contract), Playwright, Newman (Postman)
           PROPS
           cat > allure-results/executor.json <<JSON
           {"name":"GitHub Actions","type":"github","buildOrder":${GITHUB_RUN_NUMBER},"buildName":"CI #${GITHUB_RUN_NUMBER}",

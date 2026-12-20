@@ -28,7 +28,7 @@ test('a frozen user sees that their account is frozen', async ({ page, api, newU
   await expect(page.getByText('This account is frozen.')).toBeVisible()
 })
 
-test('a regular user cannot open the admin page and has no Admin link', { tag: '@bug:admin-no-role' }, async ({ page, newUser }) => {
+test('a regular user cannot open the admin page and has no Admin link', async ({ page, newUser }) => {
   const user = await newUser()
   await useSession(page, user.token)
   const dashboard = new DashboardPage(page)
