@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mh-mubin.github.io/qa-lab/schemas/health.json",
+  "title": "health",
+  "type": "object",
+  "required": [
+    "status",
+    "bugsEnabled"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "status": {
+      "const": "ok"
+    },
+    "bugsEnabled": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mh-mubin.github.io/qa-lab/schemas/transaction-page.json",
+  "title": "transaction-page",
+  "type": "object",
+  "required": [
+    "items",
+    "page",
+    "pageSize",
+    "total"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "$ref": "transaction.json"
+      }
+    },
+    "page": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "pageSize": {
+      "const": 10
+    },
+    "total": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

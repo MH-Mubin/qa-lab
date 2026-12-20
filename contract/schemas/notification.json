@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mh-mubin.github.io/qa-lab/schemas/notification.json",
+  "title": "notification",
+  "type": "object",
+  "required": [
+    "type",
+    "transaction",
+    "balanceCents"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "type": {
+      "const": "transfer.received"
+    },
+    "transaction": {
+      "$ref": "transaction.json"
+    },
+    "balanceCents": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "description": "WebSocket message sent to the recipient of a transfer."
+}

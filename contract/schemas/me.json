@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mh-mubin.github.io/qa-lab/schemas/me.json",
+  "title": "me",
+  "type": "object",
+  "required": [
+    "id",
+    "email",
+    "role",
+    "balanceCents",
+    "frozen",
+    "twoFactorEnabled"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "email": {
+      "type": "string",
+      "format": "email"
+    },
+    "role": {
+      "enum": [
+        "user",
+        "admin"
+      ]
+    },
+    "balanceCents": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "frozen": {
+      "type": "boolean"
+    },
+    "twoFactorEnabled": {
+      "type": "boolean"
+    }
+  }
+}

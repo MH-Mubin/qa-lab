@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mh-mubin.github.io/qa-lab/schemas/admin-user-list.json",
+  "title": "admin-user-list",
+  "type": "array",
+  "maxItems": 50,
+  "items": {
+    "$ref": "admin-user.json"
+  }
+}

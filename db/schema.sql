@@ -35,7 +35,7 @@ CREATE INDEX transactions_to_idx ON transactions (to_user_id);
 
 -- Written in the same database transaction as the change it records.
 CREATE TABLE audit_log (
-  id         bigserial PRIMARY KEY,
+  id         serial PRIMARY KEY,
   actor_id   integer NOT NULL REFERENCES users (id),
   action     text NOT NULL,
   entity     text NOT NULL,

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mh-mubin.github.io/qa-lab/schemas/login.json",
+  "title": "login",
+  "oneOf": [
+    {
+      "$ref": "token.json"
+    },
+    {
+      "type": "object",
+      "required": [
+        "twoFactorRequired",
+        "challenge"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "twoFactorRequired": {
+          "const": true
+        },
+        "challenge": {
+          "type": "string",
+          "pattern": "^[\\w-]+\\.[\\w-]+\\.[\\w-]+$"
+        }
+      }
+    }
+  ]
+}

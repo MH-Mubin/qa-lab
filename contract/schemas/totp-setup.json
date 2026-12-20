@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mh-mubin.github.io/qa-lab/schemas/totp-setup.json",
+  "title": "totp-setup",
+  "type": "object",
+  "required": [
+    "secret",
+    "otpauthUrl"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "secret": {
+      "type": "string",
+      "pattern": "^[A-Z2-7]{32}$",
+      "description": "160-bit base32 secret (RFC 4226 recommends 160 bits)."
+    },
+    "otpauthUrl": {
+      "type": "string",
+      "pattern": "^otpauth://totp/Ledger%3A[^?]+\\?secret=[A-Z2-7]{32}&issuer=Ledger$"
+    }
+  }
+}
