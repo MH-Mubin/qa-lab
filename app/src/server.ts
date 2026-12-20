@@ -5,10 +5,12 @@ import { AppError, errorHandler } from './errors'
 import { adminRouter } from './routes/admin'
 import { authRouter } from './routes/auth'
 import { walletRouter } from './routes/wallet'
+import { securityHeaders } from './security-headers'
 
 export function createApp() {
   const app = express()
   app.disable('x-powered-by')
+  app.use(securityHeaders)
   app.use(express.json({ limit: '10kb' }))
 
   app.get('/api/health', (_req, res) => {
