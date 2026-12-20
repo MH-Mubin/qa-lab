@@ -8,11 +8,33 @@ from unit rules to SQL rows to five browsers, in CI on every push.
 
 | Layer | Tool | Tests |
 |---|---|---|
-| Unit rules (decision tables, boundaries, RFC 6238 vectors) | Jest | 68 |
+| Unit rules (decision tables, boundaries, RFC 6238 vectors) | Jest | 75 |
+| API contracts: every response and the WebSocket message against strict JSON Schemas | Pactum + Ajv | 39 |
 | API: auth, transfers, history, admin | Playwright API | 64 |
-| Database: balances, rollbacks, constraints, audit rows | Playwright + `pg` | 9 |
-| UI end-to-end with Page Object Model | Playwright | 18 × 5 runs |
+| Security: forged JWTs, SQL injection, XSS, malformed and oversized requests | Playwright | 17 + 1 in the browser |
+| Real-time: WebSocket notifications | Playwright + `ws` | 8 |
+| Database: balances, rollbacks, constraints, audit rows | Playwright + `pg` | 10 |
+| UI end-to-end with Page Object Model | Playwright | 20 × 5 runs |
+| One full user journey as a Postman collection | Newman | 23 requests |
 | Browsers and devices | Chromium, Firefox, WebKit, Pixel 7, iPhone 14 | |
+
+## Proof the tests catch bugs
+
+A passing suite only proves something if it would fail on a broken app. Ledger has eight **planted bugs**, off by
+default and switched on with `BUGS=<id>`. On every push, the [bug hunt](scripts/bug-hunt.mjs) first runs the detector
+tests (tagged `@bug:<id>`) against the clean app, where they must all pass. It then restarts the app with **one bug at a
+time** and fails CI unless at least one detector fails for each bug. The table appears on each CI run's summary page.
+
+| Planted bug | What breaks | Caught by |
+|---|---|---|
+| `limit-off-by-one` | The daily limit lets 1,000.01 through | API boundary test |
+| `idor-transaction` | Any user can read any transaction by id | API access test |
+| `admin-no-role` | Admin endpoints check login, not role | API role test, and only that: the admin page hides itself in the browser, so the UI test passes while the API is open |
+| `partial-transfer` | A refused transfer still takes the sender's money | API balance check and SQL check |
+| `expired-jwt` | Expired tokens are accepted | Forged-token test |
+| `note-xss` | Transfer notes are rendered as HTML | Browser XSS test |
+| `schema-drift` | `GET /api/me` renames `balanceCents` | Contract test |
+| `ws-duplicate` | Every notification is sent twice | WebSocket test |
 
 ## Bugs this suite found while the app was being built
 
@@ -21,6 +43,8 @@ from unit rules to SQL rows to five browsers, in CI on every push.
 | API boundary test: `GET /api/transactions/99999999999` | Ids beyond PostgreSQL's integer range crashed the query and returned **500** instead of 404 | Ids are parsed and range-checked in one place ([`app/src/ids.ts`](app/src/ids.ts)), with unit tests |
 | Phone runs (Pixel 7, iPhone 14) | Wide tables made the dashboard and admin pages **scroll sideways**; on the admin page the header covered the Freeze button | Grid items may shrink, so tables scroll inside their card; [`e2e/layout.spec.ts`](tests/e2e/layout.spec.ts) guards it |
 | Independent TOTP check (otplib) | The demo 2FA secret was **80 bits**, below the 128-bit minimum in RFC 4226 | Replaced with a 160-bit secret; new secrets are 160 bits |
+| Security test: an 11 kB request body | Bodies over the 10 kB limit returned **500** instead of 413 | Body-parser errors map to 413 / 400 / 415 with the usual JSON error |
+| Writing the audit-log JSON Schema | Audit entry ids came back as **strings** (PostgreSQL `bigint`) while every other id is a number | The column is `serial` like the others; the contract test guards it |
 
 ## The app under test
 
@@ -34,6 +58,7 @@ Ledger is deliberately small but carries the risks real products have.
 | Transfers | 0.01 ≤ amount ≤ balance; 1,000.00 daily limit; no self-transfer; frozen accounts can't send or receive; `Idempotency-Key` stops double submits |
 | History | Own transactions only, 10 per page; someone else's transaction is a 404, identical to a missing one |
 | Admin | Search users, freeze / unfreeze, read the audit log |
+| Live notifications | The recipient's open dashboards update over a WebSocket; logging out closes that session's socket |
 | Audit log | Every transfer and admin action is written in the same database transaction as the change |
 
 Stack: Node.js 22, Express 5, TypeScript, PostgreSQL 16 (raw SQL with explicit transactions and row locks), React 19 +
@@ -45,7 +70,13 @@ Vite.
   length; equivalence classes for invalid input; a decision table for the transfer rules, including which rule wins
   when several are broken.
 - **Security and access.** No account discovery through login errors; token revocation; role-based access on every
-  admin endpoint; no IDOR on transactions; SQL wildcards treated as text; no password hashes or 2FA secrets in responses.
+  admin endpoint; no IDOR on transactions; no password hashes or 2FA secrets in responses. Forged tokens (expired,
+  wrong secret, `alg: none`, edited payload, another user's session) are refused; SQL injection and XSS payloads are
+  stored and shown as plain text; oversized or malformed bodies get clean 4xx errors with no stack traces.
+- **Contracts.** Strict JSON Schemas (draft 2020-12, no extra fields) for every response, so a renamed or retyped field
+  fails the build even when the value looks right. Self-tests prove the schemas reject extra, renamed and mistyped fields.
+- **Real-time.** Exactly one notification per transfer, only to the recipient, on every open tab; refused handshakes
+  without a valid token; logout closes the socket; no repeat on an idempotent replay.
 - **Concurrency.** Ten simultaneous transfers against a 500.00 balance: exactly five succeed and the balance ends at
   0.00. Five simultaneous requests with one idempotency key move money once.
 - **Data integrity.** After API calls the tests read PostgreSQL directly: balances, transaction rows, audit rows with old
@@ -66,6 +97,16 @@ cd ../tests && npm ci && npx playwright install
 npx playwright test                      # everything
 npx playwright test --project=api        # API + database only
 npx playwright test --project=chromium   # UI on one browser
+cd ../contract && npm ci && npm test     # contract tests
+npx -p newman@6 newman run ../postman/ledger.postman_collection.json -e ../postman/local.postman_environment.json
+```
+
+To see a planted bug, restart the app with it switched on and run its detector tests:
+
+```bash
+BUGS=note-xss docker compose up -d --wait app
+cd tests && npx playwright test --grep @bug:note-xss
+node scripts/bug-hunt.mjs                # from the repository root: every bug, one at a time
 ```
 
 Demo accounts (test-only credentials), password `Passw0rd!` for all:
@@ -79,18 +120,21 @@ Demo accounts (test-only credentials), password `Passw0rd!` for all:
 ## Repository layout
 
 ```
-app/        Ledger: Express API (src/), React pages (web/), Jest unit tests next to the code
+app/        Ledger: Express API (src/), React pages (web/), Jest unit tests next to the code, planted bugs (src/bugs.json)
 db/         schema.sql
-tests/      Playwright: api/, db/, e2e/; pages/ (page objects); fixtures/; support/ (API client, SQL helper, test data)
+contract/   Pactum + Ajv contract tests; schemas/ holds the JSON Schemas
+tests/      Playwright: api/, db/, realtime/, security/, e2e/; pages/ (page objects); fixtures/; support/
+postman/    Postman collection and environment, run by Newman
+scripts/    bug-hunt.mjs
 docs/       design
-.github/    CI: unit → API + DB + browsers → Allure report on GitHub Pages
+.github/    CI: unit → contract → Playwright → Newman, and the bug hunt → Allure report on GitHub Pages
 ```
 
 ## Roadmap
 
 1. **Done:** app, unit tests, Playwright API / database / UI suites, CI, live report.
-2. Contract tests (Pactum + JSON Schema), Postman + Newman, WebSocket notifications, planted bugs with a CI job that
-   proves each one is caught.
+2. **Done:** contract tests (Pactum + JSON Schema), Postman + Newman, WebSocket notifications, security suite, planted
+   bugs with a CI job that proves each one is caught.
 3. JMeter load test, OWASP ZAP scan, accessibility (axe) and visual regression.
 4. Test plan, strategy, traceability matrix, bug reports and Definition of Done.
 

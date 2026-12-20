@@ -36,8 +36,9 @@ demo TOTP secret.
 | `schema-drift` | `balance` renamed in one response | Contract tests |
 | `ws-duplicate` | Notification sent twice | WebSocket test |
 
-A CI job runs the suite against the buggy build and passes only if **every planted bug is caught by at least one
-failing test** (tests are tagged `@bug:<id>`). This proves the tests detect defects, not just that they pass.
+A CI job switches the bugs on **one at a time** and passes only if **every planted bug is caught by at least one
+failing test** (tests are tagged `@bug:<id>`); a baseline run first proves those tests pass with no bugs on. This
+proves the tests detect defects, not just that they pass.
 
 ## 2. Test layers and tools
 
@@ -72,15 +73,15 @@ docs/         test plan, strategy, test cases, traceability matrix, bug reports,
 ## 4. CI/CD and reports
 
 - **On every push / pull request:** typecheck → Jest → start the stack → contract → Playwright (API, DB,
-  real-time, E2E) → Newman → planted-bugs job. Pull requests run Chromium only; `main` runs every browser.
+  real-time, E2E) → Newman; the bug-hunt job runs alongside. Pull requests run Chromium only; `main` runs every browser.
 - **Nightly:** JMeter load test and ZAP scan.
 - **Reports on GitHub Pages** (from `main`): Allure report with history, Newman report, JMeter dashboard, ZAP report.
   The README links to them.
 
 ## 5. Phases (each one is shippable)
 
-1. App + database + Docker, Jest, Playwright UI (POM) and API tests, SQL checks, CI, Allure report on Pages.
-2. Security suite, contract tests (Pactum + Ajv), Newman, WebSockets, planted bugs + the bug-hunt job.
+1. **Done:** app + database + Docker, Jest, Playwright UI (POM) and API tests, SQL checks, CI, Allure report on Pages.
+2. **Done:** security suite, contract tests (Pactum + Ajv), Newman, WebSockets, planted bugs + the bug-hunt job.
 3. JMeter, ZAP, accessibility and visual tests.
 4. Docs: test plan, strategy, test cases, traceability matrix, bug reports, Definition of Done; README polish; a
    featured QA card on the portfolio and GitHub profile.
