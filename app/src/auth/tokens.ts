@@ -1,4 +1,5 @@
 import jwt, { JwtPayload } from 'jsonwebtoken'
+import { bug } from '../bugs'
 import { config } from '../config'
 import { pool } from '../db'
 
@@ -24,7 +25,7 @@ export const issueChallenge = (userId: number) => sign(userId, '2fa')
 
 export function readToken(token: string, type: TokenType): { userId: number; sessionId?: string } | null {
   try {
-    const claims = jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] }) as JwtPayload
+    const claims = jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'], ignoreExpiration: bug('expired-jwt') }) as JwtPayload
     if (claims.typ !== type || !claims.sub) return null
     return { userId: Number(claims.sub), sessionId: claims.sid }
   } catch {

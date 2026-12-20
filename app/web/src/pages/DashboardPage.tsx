@@ -1,7 +1,8 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react'
-import { api, ApiError, formatMoney, toCents, Transaction } from '../api'
+import { api, ApiError, formatMoney, Health, toCents, Transaction } from '../api'
 import { Header } from '../Header'
 import { useMe } from '../useMe'
+import { useNotifications } from '../useNotifications'
 
 interface Page {
   items: Transaction[]
@@ -13,11 +14,24 @@ export function DashboardPage() {
   const [history, setHistory] = useState<Page | null>(null)
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [incoming, setIncoming] = useState('')
+  // Planted bug note-xss: when switched on, notes are rendered as HTML instead of text.
+  const [htmlNotes, setHtmlNotes] = useState(false)
+
+  useEffect(() => {
+    void api<Health>('/health').then((health) => setHtmlNotes(health.bugsEnabled.includes('note-xss')))
+  }, [])
 
   const loadHistory = useCallback(async () => setHistory(await api<Page>('/transactions')), [])
   useEffect(() => {
     if (me) void loadHistory()
   }, [me?.id, loadHistory])
+
+  useNotifications(({ transaction }) => {
+    setIncoming(`Received ${formatMoney(transaction.amountCents)} from ${transaction.fromEmail}.`)
+    void reload()
+    void loadHistory()
+  })
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -53,6 +67,7 @@ export function DashboardPage() {
             {formatMoney(me.balanceCents)}
           </p>
           {me.frozen && <p className="badge warn">This account is frozen.</p>}
+          {incoming && <p role="status" className="ok">{incoming}</p>}
         </section>
 
         <section className="card" aria-labelledby="send-heading">
@@ -100,7 +115,7 @@ export function DashboardPage() {
                       <tr key={t.id}>
                         <td>{new Date(t.createdAt).toLocaleString()}</td>
                         <td>{outgoing ? t.toEmail : t.fromEmail}</td>
-                        <td>{t.note}</td>
+                        {htmlNotes ? <td dangerouslySetInnerHTML={{ __html: t.note }} /> : <td>{t.note}</td>}
                         <td className={`num ${outgoing ? 'out' : 'in'}`}>
                           {outgoing ? '−' : '+'}
                           {formatMoney(t.amountCents)}

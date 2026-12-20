@@ -34,6 +34,11 @@ export interface Transaction {
   createdAt: string
 }
 
+export interface Health {
+  status: string
+  bugsEnabled: string[]
+}
+
 export interface AdminUser {
   id: number
   email: string

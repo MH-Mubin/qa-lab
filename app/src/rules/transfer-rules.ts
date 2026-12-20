@@ -26,7 +26,10 @@ export interface TransferCheck {
 }
 
 /** Returns the first rule a transfer breaks, in a fixed order, or null if it may go ahead. */
-export function checkTransfer({ amountCents, sender, recipient }: TransferCheck): TransferErrorCode | null {
+export function checkTransfer(
+  { amountCents, sender, recipient }: TransferCheck,
+  dailyLimitCents = DAILY_LIMIT_CENTS,
+): TransferErrorCode | null {
   if (typeof amountCents !== 'number' || !Number.isSafeInteger(amountCents) || amountCents < MIN_TRANSFER_CENTS) {
     return 'VALIDATION'
   }
@@ -34,6 +37,6 @@ export function checkTransfer({ amountCents, sender, recipient }: TransferCheck)
   if (recipient.id === sender.id) return 'SELF_TRANSFER'
   if (sender.frozen || recipient.frozen) return 'ACCOUNT_FROZEN'
   if (amountCents > sender.balanceCents) return 'INSUFFICIENT_FUNDS'
-  if (sender.sentTodayCents + amountCents > DAILY_LIMIT_CENTS) return 'DAILY_LIMIT'
+  if (sender.sentTodayCents + amountCents > dailyLimitCents) return 'DAILY_LIMIT'
   return null
 }

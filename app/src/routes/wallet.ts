@@ -2,10 +2,12 @@ import { Router } from 'express'
 import { Pool, PoolClient } from 'pg'
 import { writeAudit } from '../audit'
 import { currentUser, requireAuth } from '../auth/middleware'
+import { bug } from '../bugs'
 import { isUniqueViolation, pool, tx } from '../db'
 import { AppError, validation } from '../errors'
 import { parseId } from '../ids'
-import { checkTransfer, TRANSFER_MESSAGES } from '../rules/transfer-rules'
+import { notify } from '../realtime'
+import { checkTransfer, DAILY_LIMIT_CENTS, TRANSFER_MESSAGES } from '../rules/transfer-rules'
 
 export const walletRouter = Router()
 const PAGE_SIZE = 10
@@ -28,6 +30,11 @@ walletRouter.get('/me', requireAuth, async (req, res) => {
        FROM users WHERE id = $1`,
     [currentUser(req).id],
   )
+  if (bug('schema-drift')) {
+    const { balanceCents, ...rest } = rows[0]
+    res.json({ ...rest, balance: balanceCents })
+    return
+  }
   res.json(rows[0])
 })
 
@@ -45,9 +52,11 @@ walletRouter.post('/transfers', requireAuth, async (req, res) => {
     return
   }
 
-  let id: number
+  if (bug('partial-transfer')) await debitOutsideTransaction(me, amountCents, toEmail)
+
+  let created: { id: number; recipientId: number; recipientBalanceCents: number }
   try {
-    id = await tx(async (client) => {
+    created = await tx(async (client) => {
       const { rows: found } = await client.query('SELECT id FROM users WHERE email = $1', [toEmail.trim().toLowerCase()])
       const recipientId: number | undefined = found[0]?.id
       // Lock both rows in id order so concurrent transfers between the same two users can't deadlock.
@@ -66,12 +75,12 @@ walletRouter.post('/transfers', requireAuth, async (req, res) => {
         amountCents,
         sender: { id: me, balanceCents: sender.balance_cents, frozen: sender.frozen, sentTodayCents: sent[0].total },
         recipient: recipient ? { id: recipient.id, frozen: recipient.frozen } : null,
-      })
+      }, bug('limit-off-by-one') ? DAILY_LIMIT_CENTS + 1 : DAILY_LIMIT_CENTS)
       if (problem) throw new AppError(problem === 'RECIPIENT_NOT_FOUND' ? 404 : 422, problem, TRANSFER_MESSAGES[problem])
 
       await client.query('UPDATE users SET balance_cents = balance_cents - $1 WHERE id = $2', [amountCents, me])
       await client.query('UPDATE users SET balance_cents = balance_cents + $1 WHERE id = $2', [amountCents, recipient.id])
-      const { rows: created } = await client.query(
+      const { rows: inserted } = await client.query(
         'INSERT INTO transactions (from_user_id, to_user_id, amount_cents, note, idempotency_key) VALUES ($1, $2, $3, $4, $5) RETURNING id',
         [me, recipient.id, amountCents, note, key],
       )
@@ -79,7 +88,7 @@ walletRouter.post('/transfers', requireAuth, async (req, res) => {
         actorId: me,
         action: 'transfer',
         entity: 'transaction',
-        entityId: created[0].id,
+        entityId: inserted[0].id,
         oldValue: { senderBalanceCents: sender.balance_cents, recipientBalanceCents: recipient.balance_cents },
         newValue: {
           senderBalanceCents: sender.balance_cents - amountCents,
@@ -87,7 +96,7 @@ walletRouter.post('/transfers', requireAuth, async (req, res) => {
           amountCents,
         },
       })
-      return created[0].id
+      return { id: inserted[0].id, recipientId: recipient.id, recipientBalanceCents: recipient.balance_cents + amountCents }
     })
   } catch (error) {
     // Two requests with the same key raced; the loser returns the winner's transaction.
@@ -96,7 +105,9 @@ walletRouter.post('/transfers', requireAuth, async (req, res) => {
     res.status(200).json(winner)
     return
   }
-  res.status(201).json(await findTransaction(pool, 't.id = $1', [id]))
+  const transaction = await findTransaction(pool, 't.id = $1', [created.id])
+  notify(created.recipientId, { type: 'transfer.received', transaction, balanceCents: created.recipientBalanceCents })
+  res.status(201).json(transaction)
 })
 
 walletRouter.get('/transactions', requireAuth, async (req, res) => {
@@ -116,10 +127,25 @@ walletRouter.get('/transactions', requireAuth, async (req, res) => {
 
 walletRouter.get('/transactions/:id', requireAuth, async (req, res) => {
   const id = parseId(req.params.id)
-  const found = id
-    ? await findTransaction(pool, 't.id = $1 AND (t.from_user_id = $2 OR t.to_user_id = $2)', [id, currentUser(req).id])
-    : null
+  const found = !id
+    ? null
+    : bug('idor-transaction')
+      ? await findTransaction(pool, 't.id = $1', [id])
+      : await findTransaction(pool, 't.id = $1 AND (t.from_user_id = $2 OR t.to_user_id = $2)', [id, currentUser(req).id])
   // Same 404 whether the transaction is missing or someone else's, so ids can't be probed.
   if (!found) throw new AppError(404, 'NOT_FOUND', 'Transaction not found.')
   res.json(found)
 })
+
+/**
+ * Planted bug `partial-transfer`: the debit is sent on the pool, outside the transaction, before the recipient is
+ * checked. When the transfer is then refused because the recipient is frozen, the sender has already lost the money.
+ */
+async function debitOutsideTransaction(senderId: number, amountCents: unknown, toEmail: string) {
+  if (typeof amountCents !== 'number' || !Number.isSafeInteger(amountCents) || amountCents < 1) return
+  await pool.query(
+    `UPDATE users s SET balance_cents = s.balance_cents - $1
+       FROM users r WHERE s.id = $2 AND r.email = $3 AND r.frozen AND s.balance_cents >= $1`,
+    [amountCents, senderId, toEmail.trim().toLowerCase()],
+  )
+}

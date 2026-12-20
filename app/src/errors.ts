@@ -17,6 +17,11 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
     res.status(error.status).json({ error: { code: error.code, message: error.message } })
   } else if (error?.type === 'entity.parse.failed') {
     res.status(400).json({ error: { code: 'BAD_JSON', message: 'Request body is not valid JSON.' } })
+  } else if (error?.type === 'entity.too.large') {
+    res.status(413).json({ error: { code: 'PAYLOAD_TOO_LARGE', message: 'Request body is too large.' } })
+  } else if (error?.expose && error.status >= 400 && error.status < 500) {
+    // Other client errors raised while reading the body (bad charset, bad encoding…) keep their status.
+    res.status(error.status).json({ error: { code: 'BAD_REQUEST', message: error.message } })
   } else {
     console.error(error)
     res.status(500).json({ error: { code: 'INTERNAL', message: 'Something went wrong.' } })

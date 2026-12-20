@@ -1,0 +1,10 @@
+{
+  "limit-off-by-one": "The daily limit lets a transfer of 1,000.01 through.",
+  "idor-transaction": "Any logged-in user can read any transaction by its id.",
+  "admin-no-role": "Admin endpoints check that you are logged in, not that you are an admin.",
+  "partial-transfer": "A transfer refused because the recipient is frozen still takes the sender's money.",
+  "expired-jwt": "Expired access tokens are still accepted.",
+  "note-xss": "The dashboard renders transfer notes as HTML, so a note can run script.",
+  "schema-drift": "GET /api/me returns balance instead of balanceCents.",
+  "ws-duplicate": "Every live notification is sent twice."
+}

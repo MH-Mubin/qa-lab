@@ -5,6 +5,7 @@ import { currentUser, requireAuth } from '../auth/middleware'
 import { issueChallenge, issueSession, readToken, revokeSession } from '../auth/tokens'
 import { newTotpSecret, verifyTotp } from '../auth/totp'
 import { isUniqueViolation, pool, tx } from '../db'
+import { closeSession } from '../realtime'
 import { AppError, validation } from '../errors'
 import { checkEmail, checkPassword } from '../rules/account-rules'
 
@@ -57,6 +58,7 @@ authRouter.post('/login/2fa', async (req, res) => {
 
 authRouter.post('/logout', requireAuth, async (req, res) => {
   await revokeSession(currentUser(req).sessionId)
+  closeSession(currentUser(req).sessionId)
   res.status(204).end()
 })
 
