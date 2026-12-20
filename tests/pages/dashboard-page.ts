@@ -7,6 +7,8 @@ export class DashboardPage {
   readonly note: Locator
   readonly sendButton: Locator
   readonly success: Locator
+  readonly incoming: Locator
+  readonly live: Locator
   readonly error: Locator
   readonly activity: Locator
   readonly logOutButton: Locator
@@ -18,7 +20,9 @@ export class DashboardPage {
     this.amount = page.getByLabel('Amount', { exact: true })
     this.note = page.getByLabel('Note (optional)')
     this.sendButton = page.getByRole('button', { name: 'Send' })
-    this.success = page.getByRole('status')
+    this.success = page.getByRole('status').filter({ hasText: 'Sent ' })
+    this.incoming = page.getByRole('status').filter({ hasText: 'Received ' })
+    this.live = page.getByText('Live', { exact: true })
     this.error = page.getByRole('alert')
     this.activity = page.getByRole('table', { name: 'Recent activity' })
     this.logOutButton = page.getByRole('button', { name: 'Log out' })

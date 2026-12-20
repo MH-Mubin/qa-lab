@@ -63,7 +63,7 @@ test.describe('Daily limit: boundary values around 1,000.00', () => {
     expect(await api.balance(rich.token)).toBe(3 * START_BALANCE - DAILY_LIMIT)
   })
 
-  test('refuses a single transfer 1 cent over the limit even when the balance covers it', async ({ api, newUser }) => {
+  test('refuses a single transfer 1 cent over the limit even when the balance covers it', { tag: '@bug:limit-off-by-one' }, async ({ api, newUser }) => {
     const rich = await richUser(api, newUser)
     const to = await newUser()
     await expectRefused(await api.transfer(rich.token, { toEmail: to.email, amountCents: DAILY_LIMIT + 1 }), 422, 'DAILY_LIMIT')
@@ -101,7 +101,7 @@ test.describe('Transfer rules: decision table', () => {
     await expectRefused(await api.transfer(from.token, { toEmail: to.email, amountCents: 100 }), 422, 'ACCOUNT_FROZEN')
   })
 
-  test('refuses when the recipient is frozen', async ({ api, newUser, adminToken }) => {
+  test('refuses when the recipient is frozen', { tag: '@bug:partial-transfer' }, async ({ api, newUser, adminToken }) => {
     const [from, to] = [await newUser(), await newUser()]
     await api.freeze(adminToken, to.id, true)
     await expectRefused(await api.transfer(from.token, { toEmail: to.email, amountCents: 100 }), 422, 'ACCOUNT_FROZEN')

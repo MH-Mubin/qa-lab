@@ -2,7 +2,7 @@ import { expect, test } from '../fixtures'
 import { SEED } from '../support/data'
 
 test.describe('Role-based access', () => {
-  test('a regular user gets 403 on every admin endpoint', async ({ api, newUser }) => {
+  test('a regular user gets 403 on every admin endpoint', { tag: '@bug:admin-no-role' }, async ({ api, newUser }) => {
     const user = await newUser()
     for (const res of [await api.adminUsers(user.token), await api.audit(user.token), await api.freeze(user.token, user.id, true)]) {
       expect(res.status(), res.url()).toBe(403)

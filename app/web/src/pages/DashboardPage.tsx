@@ -18,16 +18,17 @@ export function DashboardPage() {
   // Planted bug note-xss: when switched on, notes are rendered as HTML instead of text.
   const [htmlNotes, setHtmlNotes] = useState(false)
 
-  useEffect(() => {
-    void api<Health>('/health').then((health) => setHtmlNotes(health.bugsEnabled.includes('note-xss')))
+  // Loaded together so the list is never rendered once one way and then the other.
+  const loadHistory = useCallback(async () => {
+    const [page, health] = await Promise.all([api<Page>('/transactions'), api<Health>('/health')])
+    setHtmlNotes(health.bugsEnabled.includes('note-xss'))
+    setHistory(page)
   }, [])
-
-  const loadHistory = useCallback(async () => setHistory(await api<Page>('/transactions')), [])
   useEffect(() => {
     if (me) void loadHistory()
   }, [me?.id, loadHistory])
 
-  useNotifications(({ transaction }) => {
+  const live = useNotifications(({ transaction }) => {
     setIncoming(`Received ${formatMoney(transaction.amountCents)} from ${transaction.fromEmail}.`)
     void reload()
     void loadHistory()
@@ -62,7 +63,9 @@ export function DashboardPage() {
       <Header me={me} />
       <main className="page">
         <section className="card balance" aria-labelledby="balance-heading">
-          <h2 id="balance-heading">Balance</h2>
+          <h2 id="balance-heading">
+            Balance {live && <span className="live" title="Updates arrive as they happen">Live</span>}
+          </h2>
           <p className="amount" aria-label="Balance amount">
             {formatMoney(me.balanceCents)}
           </p>

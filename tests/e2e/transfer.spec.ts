@@ -49,3 +49,17 @@ test('shows a clear message for an amount that is not a valid number', async ({ 
   await dashboard.sendMoney(recipient.email, '1.234')
   await expect(dashboard.error).toHaveText('Amount must be a whole number of cents, at least 1.')
 })
+
+test('the recipient’s dashboard updates live when money arrives, without a reload', async ({ page, api, newUser }) => {
+  const [sender, recipient] = [await newUser('sender'), await newUser('recipient')]
+  await useSession(page, recipient.token)
+  const dashboard = new DashboardPage(page)
+  await dashboard.goto()
+  await expect(dashboard.live).toBeVisible()
+
+  await api.transfer(sender.token, { toEmail: recipient.email, amountCents: 1999, note: 'Live!' })
+
+  await expect(dashboard.incoming).toHaveText(`Received 19.99 from ${sender.email}.`)
+  await expect(dashboard.balance).toHaveText('519.99')
+  await expect(dashboard.activityRow('Live!')).toContainText('+19.99')
+})

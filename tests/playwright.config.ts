@@ -16,8 +16,8 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    // API and database suites need no browser.
-    { name: 'api', testMatch: /(api|db)\/.*\.spec\.ts/ },
+    // API, database, real-time and security suites need no browser.
+    { name: 'api', testMatch: /(api|db|realtime|security)\/.*\.spec\.ts/ },
     { name: 'chromium', testMatch: e2e, use: { ...devices['Desktop Chrome'] } },
     { name: 'firefox', testMatch: e2e, use: { ...devices['Desktop Firefox'] } },
     { name: 'webkit', testMatch: e2e, use: { ...devices['Desktop Safari'] } },

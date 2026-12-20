@@ -35,6 +35,14 @@ test('a refused transfer leaves no trace: balances, transactions and audit log a
   expect(await db.row('SELECT count(*)::int AS n FROM audit_log WHERE actor_id = $1', [from.id])).toEqual(auditBefore)
 })
 
+test('a transfer to a frozen account leaves both balances unchanged', { tag: '@bug:partial-transfer' }, async ({ api, db, newUser, adminToken }) => {
+  const [from, to] = [await newUser(), await newUser()]
+  await api.freeze(adminToken, to.id, true)
+  expect((await api.transfer(from.token, { toEmail: to.email, amountCents: 2500 })).status()).toBe(422)
+  expect(await db.balance(from.id)).toBe(START_BALANCE)
+  expect(await db.balance(to.id)).toBe(START_BALANCE)
+})
+
 test('money is neither created nor lost across many transfers', async ({ api, db, newUser }) => {
   const users = [await newUser(), await newUser(), await newUser()]
   const transfers = [

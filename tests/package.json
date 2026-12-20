@@ -13,9 +13,11 @@
     "@playwright/test": "1.66",
     "@types/node": "^22.20.8",
     "@types/pg": "^8.23.1",
+    "@types/ws": "^8.18.2",
     "allure-playwright": "^3.16.0",
     "otplib": "^13.6.0",
     "pg": "^8.23.1",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "ws": "^8.23.4"
   }
 }

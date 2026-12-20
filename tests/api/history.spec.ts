@@ -43,7 +43,7 @@ test.describe('Reading one transaction', () => {
     expect((await api.transaction(b.token, id)).status()).toBe(200)
   })
 
-  test('anyone else gets the same 404 as for an id that does not exist (no IDOR, no id probing)', async ({ api, newUser }) => {
+  test('anyone else gets the same 404 as for an id that does not exist (no IDOR, no id probing)', { tag: '@bug:idor-transaction' }, async ({ api, newUser }) => {
     const [a, b, stranger] = [await newUser(), await newUser(), await newUser()]
     const { id } = await (await api.transfer(a.token, { toEmail: b.email, amountCents: 100 })).json()
     const someoneElses = await api.transaction(stranger.token, id)
