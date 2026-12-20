@@ -1,0 +1,119 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: Typecheck + unit tests (Jest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test -- --ci
+
+  e2e:
+    name: API, database and browser tests (Playwright)
+    needs: unit
+    runs-on: ubuntu-latest
+    env:
+      # Pull requests get a fast check; main runs every browser and phone.
+      PROJECTS: ${{ github.ref == 'refs/heads/main' && '' || '--project=api --project=chromium' }}
+      BROWSERS: ${{ github.ref == 'refs/heads/main' && 'chromium firefox webkit' || 'chromium' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - name: Start Ledger and PostgreSQL
+        run: docker compose up -d --build --wait
+      - name: Install test dependencies
+        working-directory: tests
+        run: npm ci && npx playwright install --with-deps $BROWSERS
+      - name: Run Playwright
+        working-directory: tests
+        run: npx playwright test $PROJECTS
+      - name: App logs
+        if: failure()
+        run: docker compose logs app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: allure-results
+          path: tests/allure-results
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: tests/test-results
+          retention-days: 7
+
+  report:
+    name: Publish the Allure report
+    needs: e2e
+    if: always() && github.ref == 'refs/heads/main' && (needs.e2e.result == 'success' || needs.e2e.result == 'failure')
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: allure-results
+          path: allure-results
+      - name: Keep trend history from the previous report
+        run: |
+          owner=$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
+          site="https://${owner}.github.io/${GITHUB_REPOSITORY#*/}"
+          echo "SITE=$site" >> "$GITHUB_ENV"
+          mkdir -p allure-results/history
+          for f in history.json history-trend.json duration-trend.json categories-trend.json retry-trend.json; do
+            curl -fsSL "$site/history/$f" -o "allure-results/history/$f" || rm -f "allure-results/history/$f"
+          done
+      - name: Add run details
+        run: |
+          cat > allure-results/environment.properties <<PROPS
+          App=Ledger (docker compose: Node 22, PostgreSQL 16)
+          Commit=${GITHUB_SHA::7}
+          Browsers=Chromium, Firefox, WebKit, Pixel 7, iPhone 14
+          PROPS
+          cat > allure-results/executor.json <<JSON
+          {"name":"GitHub Actions","type":"github","buildOrder":${GITHUB_RUN_NUMBER},"buildName":"CI #${GITHUB_RUN_NUMBER}",
+           "buildUrl":"${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}","reportUrl":"${SITE}/"}
+          JSON
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Generate the report
+        run: npx --yes allure-commandline@2.46.2 generate allure-results --clean -o allure-report
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: allure-report
+      - id: deploy
+        uses: actions/deploy-pages@v4
