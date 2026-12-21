@@ -35,7 +35,8 @@ for (const label of new Set([...Object.keys(p95Ms), ...Object.keys(stats)])) {
 
 const totals = `${total.sampleCount} requests, ${total.errorCount} failed, ${total.throughput.toFixed(0)}/s, p95 ${Math.round(total.pct2ResTime)} ms`
 lines.push('', `**${totals}**`, '')
-console.log(`::notice title=Load test::${totals}`)
+const each = Object.entries(stats).map(([label, stat]) => `${label} ${Math.round(stat.pct2ResTime)} ms`)
+console.log(`::notice title=Load test::${totals} (${each.join(', ')})`)
 console.log(lines.join('\n'))
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n'))
 process.exitCode = breaches ? 1 : 0
