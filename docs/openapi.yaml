@@ -7,8 +7,8 @@ info:
     Response bodies are the JSON Schemas in [contract/schemas](https://github.com/MH-Mubin/qa-lab/tree/main/contract/schemas),
     the same files the contract tests check, so this page and the tests cannot disagree.
 
-    Every error has the same shape: a machine-readable `code` and a `message` for people. Malformed JSON gives 400 and
-    bodies over 10 kB give 413 on any endpoint.
+    Every error has the same shape: a machine-readable `code` and a `message` for people. Malformed JSON gives 400
+    and bodies over 10 kB give 413 on any endpoint.
   license:
     name: MIT
     url: https://github.com/MH-Mubin/qa-lab/blob/main/LICENSE

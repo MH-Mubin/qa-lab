@@ -45,6 +45,8 @@ the detector tests (tagged `@bug:<id>`) against the clean app, where they must a
 | Independent TOTP check (otplib) | The demo 2FA secret was **80 bits**, below the 128-bit minimum in RFC 4226 | Replaced with a 160-bit secret; new secrets are 160 bits |
 | Security test: an 11 kB request body | Bodies over the 10 kB limit returned **500** instead of 413 | Body-parser errors map to 413 / 400 / 415 with the usual JSON error |
 | Writing the audit-log JSON Schema | Audit entry ids came back as **strings** (PostgreSQL `bigint`) while every other id is a number | The column is `serial` like the others; the contract test guards it |
+| OWASP ZAP: `GET /api/admin/users?q=%00…` | A null character in any text field returned **500** | PostgreSQL's error for it maps to 422, with a test for every field |
+| Writing the OpenAPI description | A malformed address (`/%E0%A4%A`) or a page number past `bigint` returned **500** | They get 400 and 422, with tests |
 
 ## The app under test
 

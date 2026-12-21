@@ -7,3 +7,9 @@
 90019	FAIL	Code injection
 90020	FAIL	Command injection
 10021	FAIL	X-Content-Type-Options missing
+10049	IGNORE	As intended: API responses are never cached (no-store)
+10104	IGNORE	False positive: two-factor setup returns a new secret every time, whatever the User-Agent
+10111	IGNORE	Informational: ZAP recognised the login request
+10112	IGNORE	Informational: ZAP recognised the session token
+100000	IGNORE	4xx is the right answer to an attack; a 5xx fails CI in the server-error step
+100001	IGNORE	Paths outside /api serve the website, so HTML is expected there

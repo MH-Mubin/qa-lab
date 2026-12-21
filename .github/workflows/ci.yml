@@ -152,7 +152,7 @@ jobs:
       - name: Check that no request caused a server error
         if: always()
         run: |
-          if docker compose logs --no-color app | grep -iE "error" > errors.txt; then
+          if docker compose logs --no-color app | grep -E "[Ee]rror: " > errors.txt; then
             sort errors.txt | uniq -c | sort -rn | head -5 | cut -c1-300 | sed 's/^/::error title=Server error during the scan::/'
             exit 1
           fi

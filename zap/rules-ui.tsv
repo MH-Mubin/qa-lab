@@ -3,3 +3,7 @@
 10020	FAIL	Clickjacking protection missing
 10021	FAIL	X-Content-Type-Options missing
 10038	FAIL	Content-Security-Policy missing
+10027	IGNORE	False positive: it matches the role name "admin" in the minified bundle, which has no comments
+10049	IGNORE	As intended: pages are revalidated on every load (max-age=0)
+10109	IGNORE	Informational: it is a single-page app
+10111	IGNORE	Informational: ZAP recognised the login request

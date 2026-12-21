@@ -113,7 +113,7 @@ walletRouter.post('/transfers', requireAuth, async (req, res) => {
 walletRouter.get('/transactions', requireAuth, async (req, res) => {
   const me = currentUser(req).id
   const page = req.query.page === undefined ? 1 : Number(req.query.page)
-  if (!Number.isInteger(page) || page < 1) throw validation('page must be a whole number from 1.')
+  if (!Number.isSafeInteger(page) || page < 1) throw validation('page must be a whole number from 1.')
   const { rows: items } = await pool.query(
     `${TRANSACTION_SELECT} WHERE t.from_user_id = $1 OR t.to_user_id = $1 ORDER BY t.id DESC LIMIT $2 OFFSET $3`,
     [me, PAGE_SIZE, (page - 1) * PAGE_SIZE],
