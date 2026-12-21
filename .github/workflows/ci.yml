@@ -84,8 +84,8 @@ jobs:
           path: tests/test-results
           retention-days: 7
 
-  bug-hunt:
-    name: Bug hunt (every planted bug must be caught)
+  fault-seeding:
+    name: Fault seeding (every seeded fault must be detected)
     needs: unit
     runs-on: ubuntu-latest
     steps:
@@ -103,8 +103,8 @@ jobs:
         run: |
           (cd contract && npm ci)
           (cd tests && npm ci && npx playwright install --with-deps chromium)
-      - name: Hunt
-        run: node scripts/bug-hunt.mjs
+      - name: Seed each fault and run its detector tests
+        run: node scripts/fault-seeding.mjs
       - name: App logs
         if: failure()
         run: docker compose logs app

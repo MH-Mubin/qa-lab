@@ -138,7 +138,7 @@ walletRouter.get('/transactions/:id', requireAuth, async (req, res) => {
 })
 
 /**
- * Planted bug `partial-transfer`: the debit is sent on the pool, outside the transaction, before the recipient is
+ * Seeded fault `partial-transfer`: the debit is sent on the pool, outside the transaction, before the recipient is
  * checked. When the transfer is then refused because the recipient is frozen, the sender has already lost the money.
  */
 async function debitOutsideTransaction(senderId: number, amountCents: unknown, toEmail: string) {

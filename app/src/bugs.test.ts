@@ -15,6 +15,6 @@ describe('parseBugs', () => {
   })
 })
 
-it('the catalog has the 8 planted bugs', () => {
+it('the catalog has the 8 seeded faults', () => {
   expect(BUG_IDS).toHaveLength(8)
 })

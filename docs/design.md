@@ -23,9 +23,9 @@ visible), `ws` for WebSockets, a small React page set built with Vite and served
 `docker compose up` (app + Postgres). Seed data: one admin and two demo users with test-only passwords and a published
 demo TOTP secret.
 
-**Planted bugs.** Starting the app with `BUGS=all` (or a list) switches on known defects, each a classic of its kind:
+**Fault seeding.** Starting the app with `BUGS=all` (or a list) switches on known defects, each a classic of its kind:
 
-| Id | Defect | Caught by |
+| Id | Defect | Detected by |
 |---|---|---|
 | `limit-off-by-one` | Daily limit allows 1,000.01 | Boundary value tests |
 | `idor-transaction` | Any user can read any transaction by id | Security (BOLA/IDOR) |
@@ -36,8 +36,8 @@ demo TOTP secret.
 | `schema-drift` | `balance` renamed in one response | Contract tests |
 | `ws-duplicate` | Notification sent twice | WebSocket test |
 
-A CI job switches the bugs on **one at a time** and passes only if **every planted bug is caught by at least one
-failing test** (tests are tagged `@bug:<id>`); a baseline run first proves those tests pass with no bugs on. This
+A CI job switches the faults on **one at a time** and passes only if **every seeded fault is detected by at least one
+failing test** (tests are tagged `@bug:<id>`); a baseline run first proves those tests pass with no faults on. This
 proves the tests detect defects, not just that they pass.
 
 ## 2. Test layers and tools
@@ -73,7 +73,7 @@ docs/         test plan, strategy, test cases, traceability matrix, bug reports,
 ## 4. CI/CD and reports
 
 - **On every push / pull request:** typecheck → Jest → start the stack → contract → Playwright (API, DB,
-  real-time, E2E) → Newman; the bug-hunt job runs alongside. Pull requests run Chromium only; `main` runs every browser.
+  real-time, E2E) → Newman; the fault-seeding job runs alongside. Pull requests run Chromium only; `main` runs every browser.
 - **Nightly:** JMeter load test and ZAP scan.
 - **Reports on GitHub Pages** (from `main`): Allure report with history, Newman report, JMeter dashboard, ZAP report.
   The README links to them.
@@ -81,7 +81,7 @@ docs/         test plan, strategy, test cases, traceability matrix, bug reports,
 ## 5. Phases (each one is shippable)
 
 1. **Done:** app + database + Docker, Jest, Playwright UI (POM) and API tests, SQL checks, CI, Allure report on Pages.
-2. **Done:** security suite, contract tests (Pactum + Ajv), Newman, WebSockets, planted bugs + the bug-hunt job.
+2. **Done:** security suite, contract tests (Pactum + Ajv), Newman, WebSockets, fault seeding with its own CI job.
 3. JMeter, ZAP, accessibility and visual tests.
 4. Docs: test plan, strategy, test cases, traceability matrix, bug reports, Definition of Done; README polish; a
    featured QA card on the portfolio and GitHub profile.

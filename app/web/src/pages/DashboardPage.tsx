@@ -15,7 +15,7 @@ export function DashboardPage() {
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [incoming, setIncoming] = useState('')
-  // Planted bug note-xss: when switched on, notes are rendered as HTML instead of text.
+  // Seeded fault note-xss: when switched on, notes are rendered as HTML instead of text.
   const [htmlNotes, setHtmlNotes] = useState(false)
 
   // Loaded together so the list is never rendered once one way and then the other.

@@ -18,14 +18,14 @@ from unit rules to SQL rows to five browsers, in CI on every push.
 | One full user journey as a Postman collection | Newman | 23 requests |
 | Browsers and devices | Chromium, Firefox, WebKit, Pixel 7, iPhone 14 | |
 
-## Proof the tests catch bugs
+## Fault seeding: proof the tests detect defects
 
-A passing suite only proves something if it would fail on a broken app. Ledger has eight **planted bugs**, off by
-default and switched on with `BUGS=<id>`. On every push, the [bug hunt](scripts/bug-hunt.mjs) first runs the detector
-tests (tagged `@bug:<id>`) against the clean app, where they must all pass. It then restarts the app with **one bug at a
-time** and fails CI unless at least one detector fails for each bug. The table appears on each CI run's summary page.
+A passing suite only proves something if it would fail on a broken app. Ledger has eight **seeded faults**, off by
+default and switched on with `BUGS=<id>`. On every push, the [fault-seeding check](scripts/fault-seeding.mjs) first runs
+the detector tests (tagged `@bug:<id>`) against the clean app, where they must all pass. It then restarts the app with
+**one fault at a time** and fails CI unless at least one detector fails for each fault. The table appears on each CI run's summary page.
 
-| Planted bug | What breaks | Caught by |
+| Seeded fault | What breaks | Detected by |
 |---|---|---|
 | `limit-off-by-one` | The daily limit lets 1,000.01 through | API boundary test |
 | `idor-transaction` | Any user can read any transaction by id | API access test |
@@ -101,12 +101,12 @@ cd ../contract && npm ci && npm test     # contract tests
 npx -p newman@6 newman run ../postman/ledger.postman_collection.json -e ../postman/local.postman_environment.json
 ```
 
-To see a planted bug, restart the app with it switched on and run its detector tests:
+To see a seeded fault, restart the app with it switched on and run its detector tests:
 
 ```bash
 BUGS=note-xss docker compose up -d --wait app
 cd tests && npx playwright test --grep @bug:note-xss
-node scripts/bug-hunt.mjs                # from the repository root: every bug, one at a time
+node scripts/fault-seeding.mjs           # from the repository root: every fault, one at a time
 ```
 
 Demo accounts (test-only credentials), password `Passw0rd!` for all:
@@ -120,21 +120,21 @@ Demo accounts (test-only credentials), password `Passw0rd!` for all:
 ## Repository layout
 
 ```
-app/        Ledger: Express API (src/), React pages (web/), Jest unit tests next to the code, planted bugs (src/bugs.json)
+app/        Ledger: Express API (src/), React pages (web/), Jest unit tests next to the code, seeded faults (src/bugs.json)
 db/         schema.sql
 contract/   Pactum + Ajv contract tests; schemas/ holds the JSON Schemas
 tests/      Playwright: api/, db/, realtime/, security/, e2e/; pages/ (page objects); fixtures/; support/
 postman/    Postman collection and environment, run by Newman
-scripts/    bug-hunt.mjs
+scripts/    fault-seeding.mjs
 docs/       design
-.github/    CI: unit → contract → Playwright → Newman, and the bug hunt → Allure report on GitHub Pages
+.github/    CI: unit → contract → Playwright → Newman, and fault seeding → Allure report on GitHub Pages
 ```
 
 ## Roadmap
 
 1. **Done:** app, unit tests, Playwright API / database / UI suites, CI, live report.
-2. **Done:** contract tests (Pactum + JSON Schema), Postman + Newman, WebSocket notifications, security suite, planted
-   bugs with a CI job that proves each one is caught.
+2. **Done:** contract tests (Pactum + JSON Schema), Postman + Newman, WebSocket notifications, security suite, fault
+   seeding with a CI job that proves each fault is detected.
 3. JMeter load test, OWASP ZAP scan, accessibility (axe) and visual regression.
 4. Test plan, strategy, traceability matrix, bug reports and Definition of Done.
 

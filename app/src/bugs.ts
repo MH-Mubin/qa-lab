@@ -1,4 +1,4 @@
-// Planted bugs: known defects switched on with BUGS=<id,id,...> or BUGS=all, so CI can prove the tests catch them.
+// Seeded faults: known defects switched on with BUGS=<id,id,...> or BUGS=all, so CI can prove the tests detect them.
 // Every `bug('...')` call in the app marks one deliberate defect. With BUGS unset the app behaves correctly.
 import catalog from './bugs.json'
 

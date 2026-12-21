@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// Bug hunt: proves the test suites catch every planted bug.
+// Fault seeding: proves the test suites detect every seeded fault.
 //
-//   1. Baseline: with no bugs switched on, every detector test (tagged @bug:<id>) must pass.
-//   2. For each bug in app/src/bugs.json: restart the app with only that bug on, check /api/health reports it, run the
+//   1. Baseline: with no faults switched on, every detector test (tagged @bug:<id>) must pass.
+//   2. For each fault in app/src/bugs.json: restart the app with only that fault on, check /api/health reports it, run the
 //      tests tagged @bug:<id>, and require at least one of them to fail.
 //
-// One bug at a time, so no bug can hide or fake another's detection. Needs the docker compose stack running and the
-// tests/ and contract/ packages installed. Prints a Markdown table (also to $GITHUB_STEP_SUMMARY); exits 1 if any bug
-// escapes or the baseline fails.
+// One fault at a time, so no fault can hide or fake another's detection. Needs the docker compose stack running and the
+// tests/ and contract/ packages installed. Prints a Markdown table (also to $GITHUB_STEP_SUMMARY); exits 1 if any fault
+// goes undetected or the baseline fails.
 import { execSync, spawnSync } from 'node:child_process'
 import { appendFileSync, mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -64,7 +64,7 @@ function runPlaywright(grep) {
 
 /** Runs the Jest contract tests whose names match; returns { total, failed: [titles] }. */
 function runJest(pattern) {
-  const out = join(mkdtempSync(join(tmpdir(), 'bug-hunt-')), 'jest.json')
+  const out = join(mkdtempSync(join(tmpdir(), 'fault-seeding-')), 'jest.json')
   spawnSync('npx', ['jest', '--ci', `--testNamePattern="${pattern}"`, '--json', `--outputFile="${out}"`], {
     cwd: join(ROOT, 'contract'),
     encoding: 'utf8',
@@ -83,7 +83,7 @@ function runDetectors(id) {
   return { total: parts.reduce((n, p) => n + p.total, 0), failed: parts.flatMap((p) => p.failed) }
 }
 
-const lines = ['## Bug hunt', '']
+const lines = ['## Fault seeding', '']
 let ok = true
 
 // 1. Baseline
@@ -92,13 +92,13 @@ const baseline = runDetectors(null)
 const baselineOk = baseline.total > 0 && baseline.failed.length === 0
 ok &&= baselineOk
 lines.push(
-  `Baseline, no bugs switched on: ${baseline.total} detector tests, ${baseline.failed.length} failed — ${baselineOk ? '✅ all pass' : '❌ ' + baseline.failed.join('; ')}`,
+  `Baseline, no faults switched on: ${baseline.total} detector tests, ${baseline.failed.length} failed — ${baselineOk ? '✅ all pass' : '❌ ' + baseline.failed.join('; ')}`,
   '',
-  '| Bug | What it breaks | Detector tests | Failed | Result |',
+  '| Seeded fault | What it breaks | Detector tests | Failed | Result |',
   '|---|---|---|---|---|',
 )
 
-// 2. One bug at a time
+// 2. One fault at a time
 for (const id of ids) {
   startApp(id)
   const reported = await bugsReported()
@@ -106,15 +106,15 @@ for (const id of ids) {
   let result
   if (reported.join() !== id) result = `❌ app reported [${reported.join(', ')}]`
   else if (total === 0) result = '❌ no detector tests'
-  else if (failed.length === 0) result = '❌ escaped'
-  else result = '✅ caught'
+  else if (failed.length === 0) result = '❌ not detected'
+  else result = '✅ detected'
   ok &&= result.startsWith('✅')
   lines.push(`| \`${id}\` | ${catalog[id]} | ${total} | ${failed.length} | ${result} |`)
   console.error(`${id}: ${result}${failed.length ? ' by ' + failed.join('; ') : ''}`)
 }
 startApp('')
 
-lines.push('', ok ? `**All ${ids.length} planted bugs were caught.**` : '**Some bugs escaped or the baseline failed.**', '')
+lines.push('', ok ? `**All ${ids.length} seeded faults were detected.**` : '**A fault went undetected or the baseline failed.**', '')
 const markdown = lines.join('\n')
 console.log(markdown)
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown)

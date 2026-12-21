@@ -22,7 +22,7 @@ services:
     environment:
       DATABASE_URL: postgres://ledger:ledger@db:5432/ledger
       JWT_SECRET: local-test-secret-not-for-production
-      # Planted bugs for the bug hunt: BUGS=idor-transaction docker compose up -d --wait app (empty = none).
+      # Seeded faults for the fault-seeding check: BUGS=idor-transaction docker compose up -d --wait app (empty = none).
       BUGS: ${BUGS:-}
     ports:
       - "8080:3000"

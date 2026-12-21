@@ -8,7 +8,7 @@ seed()
   .then(() => {
     const server = createApp().listen(config.port, () => console.log(`Ledger listening on :${config.port}`))
     attachRealtime(server)
-    if (bugsEnabled().length) console.warn(`PLANTED BUGS ENABLED: ${bugsEnabled().join(', ')}`)
+    if (bugsEnabled().length) console.warn(`SEEDED FAULTS ENABLED: ${bugsEnabled().join(', ')}`)
   })
   .catch((error) => {
     console.error('Startup failed', error)
