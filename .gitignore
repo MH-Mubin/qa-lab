@@ -6,3 +6,7 @@ playwright-report/
 test-results/
 .env
 .superpowers/
+load-report/
+*.jtl
+jmeter.log
+zap-reports/

@@ -1,0 +1,10 @@
+{
+  "errorPct": 0,
+  "p95Ms": {
+    "POST /api/auth/signup": 1500,
+    "POST /api/auth/login": 1500,
+    "GET /api/me": 250,
+    "POST /api/transfers": 400,
+    "GET /api/transactions": 400
+  }
+}
