@@ -6,10 +6,11 @@
 //      tests tagged @bug:<id>, and require at least one of them to fail.
 //
 // One fault at a time, so no fault can hide or fake another's detection. Needs the docker compose stack running and the
-// tests/ and contract/ packages installed. Prints a Markdown table (also to $GITHUB_STEP_SUMMARY); exits 1 if any fault
+// tests/ and contract/ packages installed. Prints a Markdown table (also to $GITHUB_STEP_SUMMARY)
+// and writes fault-seeding.json, which CI publishes next to the test report; exits 1 if any fault
 // goes undetected or the baseline fails.
 import { execSync, spawnSync } from 'node:child_process'
-import { appendFileSync, mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { appendFileSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -99,6 +100,7 @@ lines.push(
 )
 
 // 2. One fault at a time
+const faults = []
 for (const id of ids) {
   startApp(id)
   const reported = await bugsReported()
@@ -109,12 +111,17 @@ for (const id of ids) {
   else if (failed.length === 0) result = '❌ not detected'
   else result = '✅ detected'
   ok &&= result.startsWith('✅')
+  faults.push({ id, breaks: catalog[id], detected: result.startsWith('✅'), detectors: total, failedDetectors: failed })
   lines.push(`| \`${id}\` | ${catalog[id]} | ${total} | ${failed.length} | ${result} |`)
   console.error(`${id}: ${result}${failed.length ? ' by ' + failed.join('; ') : ''}`)
 }
 startApp('')
 
 lines.push('', ok ? `**All ${ids.length} seeded faults were detected.**` : '**A fault went undetected or the baseline failed.**', '')
+writeFileSync(
+  join(ROOT, 'fault-seeding.json'),
+  JSON.stringify({ commit: process.env.GITHUB_SHA, date: new Date().toISOString(), detected: faults.filter((f) => f.detected).length, seeded: faults.length, faults }, null, 2),
+)
 const markdown = lines.join('\n')
 console.log(markdown)
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown)

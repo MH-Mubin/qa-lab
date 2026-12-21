@@ -10,3 +10,4 @@ load-report/
 *.jtl
 jmeter.log
 zap-reports/
+fault-seeding.json
