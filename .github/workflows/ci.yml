@@ -109,6 +109,60 @@ jobs:
         if: failure()
         run: docker compose logs app
 
+  security-scan:
+    name: OWASP ZAP (${{ matrix.scan }})
+    needs: unit
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Pages: crawls the site in a real browser and checks every response it sees.
+          - scan: ui
+            command: zap-baseline.py -t http://localhost:8080/ -j
+          # API: attacks every endpoint in the API description, logged in as the demo admin.
+          - scan: api
+            command: zap-api-scan.py -t openapi.json -f openapi
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Start Ledger and PostgreSQL
+        run: docker compose up -d --build --wait
+      - name: Prepare the scan
+        run: |
+          mkdir -m 777 zap-reports
+          cp zap/rules-${{ matrix.scan }}.tsv zap-reports/rules.tsv
+          npx --yes js-yaml@4 docs/openapi.yaml | node zap/scan-spec.mjs > zap-reports/openapi.json
+          token=$(curl -sf http://localhost:8080/api/auth/login -H 'content-type: application/json' \
+            -d '{"email":"admin@qa-lab.test","password":"Passw0rd!"}' | jq -er .token)
+          echo "::add-mask::$token"
+          echo "ZAP_AUTH_HEADER_VALUE=Bearer $token" >> "$GITHUB_ENV"
+      - name: Scan
+        run: |
+          code=0
+          docker run --rm --network host -v "$PWD/zap-reports:/zap/wrk:rw" ${{ matrix.scan == 'api' && '-e ZAP_AUTH_HEADER_VALUE' || '' }} \
+            ghcr.io/zaproxy/zaproxy:stable ${{ matrix.command }} -c rules.tsv \
+            -r zap-${{ matrix.scan }}.html -J zap-${{ matrix.scan }}.json || code=$?
+          # 1 and 2 mean alerts, which the next step judges; anything higher means the scan itself broke.
+          [ "$code" -le 2 ]
+      - name: Check the alerts
+        run: node scripts/zap-annotate.mjs zap-reports/zap-${{ matrix.scan }}.json zap/rules-${{ matrix.scan }}.tsv
+      - name: Check that no request caused a server error
+        if: always()
+        run: |
+          if docker compose logs --no-color app | grep -iE "error" > errors.txt; then
+            sort errors.txt | uniq -c | sort -rn | head -5 | cut -c1-300 | sed 's/^/::error title=Server error during the scan::/'
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: zap-${{ matrix.scan }}
+          path: zap-reports/zap-${{ matrix.scan }}.html
+          retention-days: 7
+
   report:
     name: Publish the Allure report
     needs: e2e

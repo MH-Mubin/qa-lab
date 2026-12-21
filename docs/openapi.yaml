@@ -1,0 +1,346 @@
+openapi: 3.1.0
+info:
+  title: Ledger API
+  version: 1.0.0
+  summary: The wallet API that QA Lab tests.
+  description: |
+    Response bodies are the JSON Schemas in [contract/schemas](https://github.com/MH-Mubin/qa-lab/tree/main/contract/schemas),
+    the same files the contract tests check, so this page and the tests cannot disagree.
+
+    Every error has the same shape: a machine-readable `code` and a `message` for people. Malformed JSON gives 400 and
+    bodies over 10 kB give 413 on any endpoint.
+  license:
+    name: MIT
+    url: https://github.com/MH-Mubin/qa-lab/blob/main/LICENSE
+servers:
+  - url: http://localhost:8080
+    description: Ledger started with docker compose
+security:
+  - bearerAuth: []
+tags:
+  - name: Auth
+    description: Accounts, sessions and two-factor login.
+  - name: Wallet
+    description: Balance, transfers and history.
+  - name: Admin
+    description: Needs a token of an admin account.
+  - name: Health
+    description: For Docker and CI to wait on.
+paths:
+  /api/health:
+    get:
+      tags: [Health]
+      operationId: getHealth
+      summary: Is the app up?
+      description: Also lists the seeded faults switched on with `BUGS=`; empty in normal use.
+      security: []
+      responses:
+        '200':
+          description: The app is up.
+          content:
+            application/json:
+              schema: { $ref: ../contract/schemas/health.json }
+  /api/auth/signup:
+    post:
+      tags: [Auth]
+      operationId: signUp
+      summary: Create an account
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                password: { type: string, format: password, minLength: 8 }
+            example: { email: carol@qa-lab.test, password: 'Passw0rd!' }
+      responses:
+        '201':
+          description: The new account.
+          content:
+            application/json:
+              schema: { $ref: ../contract/schemas/signup.json }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      operationId: logIn
+      summary: Log in
+      description: Returns a token, or a challenge for `/api/auth/login/2fa` when two-factor login is on.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                password: { type: string, format: password }
+            example: { email: alice@qa-lab.test, password: 'Passw0rd!' }
+      responses:
+        '200':
+          description: A token or a two-factor challenge.
+          content:
+            application/json:
+              schema: { $ref: ../contract/schemas/login.json }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/auth/login/2fa:
+    post:
+      tags: [Auth]
+      operationId: logInWithCode
+      summary: Finish a two-factor login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challenge, code]
+              properties:
+                challenge: { type: string }
+                code: { type: string, pattern: '^[0-9]{6}$' }
+            example: { challenge: the-challenge-from-login, code: '123456' }
+      responses:
+        '200':
+          description: A token.
+          content:
+            application/json:
+              schema: { $ref: ../contract/schemas/token.json }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logOut
+      summary: End this session
+      responses:
+        '204':
+          description: Logged out; the token no longer works.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/auth/2fa/setup:
+    post:
+      tags: [Auth]
+      operationId: setUpTwoFactor
+      summary: Start two-factor setup
+      responses:
+        '200':
+          description: The secret for an authenticator app.
+          content:
+            application/json:
+              schema: { $ref: ../contract/schemas/totp-setup.json }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/auth/2fa/enable:
+    post:
+      tags: [Auth]
+      operationId: enableTwoFactor
+      summary: Turn two-factor login on
+      description: Needs a valid code, so a badly set up authenticator cannot lock anyone out.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, pattern: '^[0-9]{6}$' }
+            example: { code: '123456' }
+      responses:
+        '204':
+          description: Two-factor login is on.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/me:
+    get:
+      tags: [Wallet]
+      operationId: getMe
+      summary: My account and balance
+      responses:
+        '200':
+          description: The logged-in account.
+          content:
+            application/json:
+              schema: { $ref: ../contract/schemas/me.json }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/transfers:
+    post:
+      tags: [Wallet]
+      operationId: createTransfer
+      summary: Send money
+      description: Amounts are whole cents. At most 1,000.00 can be sent per UTC day.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          description: Repeating a request with the same key returns the first transfer instead of sending again.
+          schema: { type: string, minLength: 1, maxLength: 100 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [toEmail, amountCents]
+              properties:
+                toEmail: { type: string, format: email }
+                amountCents: { type: integer, minimum: 1 }
+                note: { type: string, maxLength: 140 }
+            example: { toEmail: bob@qa-lab.test, amountCents: 1, note: Lunch }
+      responses:
+        '200':
+          description: A repeat of an earlier request with the same key.
+          content:
+            application/json:
+              schema: { $ref: ../contract/schemas/transaction.json }
+        '201':
+          description: The money was sent.
+          content:
+            application/json:
+              schema: { $ref: ../contract/schemas/transaction.json }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /api/transactions:
+    get:
+      tags: [Wallet]
+      operationId: listTransactions
+      summary: My transactions, newest first
+      parameters:
+        - name: page
+          in: query
+          description: Ten transactions per page.
+          schema: { type: integer, minimum: 1, default: 1 }
+          example: 1
+      responses:
+        '200':
+          description: One page of transactions.
+          content:
+            application/json:
+              schema: { $ref: ../contract/schemas/transaction-page.json }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /api/transactions/{id}:
+    get:
+      tags: [Wallet]
+      operationId: getTransaction
+      summary: One of my transactions
+      description: Someone else's transaction gives the same 404 as a missing one.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Transaction id.
+          schema: { type: integer, minimum: 1, maximum: 2147483647 }
+          example: 1
+      responses:
+        '200':
+          description: The transaction.
+          content:
+            application/json:
+              schema: { $ref: ../contract/schemas/transaction.json }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/admin/users:
+    get:
+      tags: [Admin]
+      operationId: listUsers
+      summary: Find users
+      parameters:
+        - name: q
+          in: query
+          description: Part of an email address.
+          schema: { type: string }
+          example: alice
+      responses:
+        '200':
+          description: Up to 50 users, newest first.
+          content:
+            application/json:
+              schema: { $ref: ../contract/schemas/admin-user-list.json }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/admin/users/{id}/freeze:
+    post:
+      tags: [Admin]
+      operationId: freezeUser
+      summary: Freeze or unfreeze a user
+      description: A frozen user can neither send nor receive money. Admins cannot be frozen.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: User id.
+          schema: { type: integer, minimum: 1, maximum: 2147483647 }
+          example: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [frozen]
+              properties:
+                frozen: { type: boolean }
+            example: { frozen: false }
+      responses:
+        '200':
+          description: The user after the change.
+          content:
+            application/json:
+              schema: { $ref: ../contract/schemas/admin-user.json }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /api/admin/audit:
+    get:
+      tags: [Admin]
+      operationId: listAudit
+      summary: The audit log
+      responses:
+        '200':
+          description: The latest 50 entries.
+          content:
+            application/json:
+              schema: { $ref: ../contract/schemas/audit-list.json }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: The token from logging in.
+  responses:
+    Unauthorized:
+      description: No valid token, or the email, password or code is wrong.
+      content:
+        application/json:
+          schema: { $ref: ../contract/schemas/error.json }
+    Forbidden:
+      description: The account is not an admin.
+      content:
+        application/json:
+          schema: { $ref: ../contract/schemas/error.json }
+    NotFound:
+      description: It does not exist, or it belongs to someone else.
+      content:
+        application/json:
+          schema: { $ref: ../contract/schemas/error.json }
+    Conflict:
+      description: It clashes with what is already there.
+      content:
+        application/json:
+          schema: { $ref: ../contract/schemas/error.json }
+    Invalid:
+      description: The request breaks a rule; `code` says which one.
+      content:
+        application/json:
+          schema: { $ref: ../contract/schemas/error.json }

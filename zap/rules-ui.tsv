@@ -1,0 +1,5 @@
+# Rule id <tab> IGNORE | WARN | FAIL <tab> reason. A rule that is not listed counts as WARN, and WARN also fails CI,
+# so every alert is either fixed in the app or ignored here with a reason.
+10020	FAIL	Clickjacking protection missing
+10021	FAIL	X-Content-Type-Options missing
+10038	FAIL	Content-Security-Policy missing

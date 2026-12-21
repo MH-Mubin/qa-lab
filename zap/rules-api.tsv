@@ -1,0 +1,9 @@
+# Rule id <tab> IGNORE | WARN | FAIL <tab> reason. A rule that is not listed counts as WARN, and WARN also fails CI,
+# so every alert is either fixed in the app or ignored here with a reason.
+40012	FAIL	Reflected XSS
+40014	FAIL	Stored XSS
+40018	FAIL	SQL injection
+40022	FAIL	SQL injection (PostgreSQL, time based)
+90019	FAIL	Code injection
+90020	FAIL	Command injection
+10021	FAIL	X-Content-Type-Options missing
