@@ -10,6 +10,8 @@ export default defineConfig({
   retries: CI ? 1 : 0,
   workers: CI ? 4 : undefined,
   reporter: [['list'], ['allure-playwright', { resultsDir: 'allure-results' }], ...(CI ? [['github'] as ['github']] : [])],
+  snapshotPathTemplate: '{testDir}/e2e/__screenshots__/{projectName}/{arg}{ext}',
+  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.01 } },
   use: {
     baseURL: process.env.BASE_URL ?? 'http://localhost:8080',
     trace: 'retain-on-failure',

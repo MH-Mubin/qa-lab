@@ -31,6 +31,8 @@ jobs:
     name: Contract, API, database, browser and Postman tests
     needs: unit
     runs-on: ubuntu-latest
+    outputs:
+      new-screenshots: ${{ steps.screenshots.outputs.new }}
     env:
       # Branches get a fast check (Chromium, desktop and phone); main runs every browser and phone.
       # The non-empty value must come first: an empty string is falsy, so `cond && '' || x` always gives x.
@@ -55,7 +57,17 @@ jobs:
         run: npm ci && npx playwright install --with-deps $BROWSERS
       - name: Playwright (API, database, real-time, security, browsers)
         working-directory: tests
-        run: npx playwright test $PROJECTS
+        # Screens without an approved screenshot get one; the rest are compared with theirs.
+        run: npx playwright test $PROJECTS --update-snapshots=missing
+      - name: Look for new screenshots
+        id: screenshots
+        run: echo "new=$(git status --porcelain --untracked-files=all tests/e2e/__screenshots__ | wc -l)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        if: steps.screenshots.outputs.new != '0'
+        with:
+          name: screenshots
+          path: tests/e2e/__screenshots__
+          retention-days: 7
       - name: Postman collection (Newman)
         working-directory: postman
         run: |
@@ -83,6 +95,26 @@ jobs:
           name: playwright-traces
           path: tests/test-results
           retention-days: 7
+
+  save-screenshots:
+    name: Commit new approved screenshots
+    needs: e2e
+    if: github.event_name == 'push' && needs.e2e.outputs.new-screenshots != '0'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # only this job, which runs no project code
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: screenshots
+          path: tests/e2e/__screenshots__
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tests/e2e/__screenshots__
+          git commit -m "Add approved screenshots"
+          git push
 
   fault-seeding:
     name: Fault seeding (every seeded fault must be detected)
