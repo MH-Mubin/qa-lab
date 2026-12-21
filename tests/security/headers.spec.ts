@@ -15,6 +15,7 @@ test('pages send a strict Content Security Policy and the other browser protecti
   expect(headers['permissions-policy']).toBe('camera=(), microphone=(), geolocation=(), payment=()')
   expect(headers['cross-origin-opener-policy']).toBe('same-origin')
   expect(headers['cross-origin-resource-policy']).toBe('same-origin')
+  expect(headers['cross-origin-embedder-policy']).toBe('require-corp')
 })
 
 test('API responses are never cached, since they carry tokens and balances', async ({ request }) => {

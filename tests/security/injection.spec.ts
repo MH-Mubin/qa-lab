@@ -53,6 +53,31 @@ test.describe('Malformed and oversized requests', () => {
     expect(text).not.toMatch(/at \w+ \(|node_modules/)
   })
 
+  // PostgreSQL text can't hold a null character. OWASP ZAP found that the admin search answered it with a 500.
+  test('a null character in any text field is refused, and moves no money', async ({ api, adminToken, newUser }) => {
+    const [from, to] = [await newUser(), await newUser()]
+    const attempts = {
+      search: await api.adminUsers(adminToken, 'a\u0000b'),
+      login: await api.login('a\u0000b@example.test'),
+      signup: await api.signup('a\u0000b@example.test'),
+      recipient: await api.transfer(from.token, { toEmail: 'a\u0000b@example.test', amountCents: 100 }),
+      note: await api.transfer(from.token, { toEmail: to.email, amountCents: 100, note: 'a\u0000b' }),
+    }
+    for (const [field, res] of Object.entries(attempts)) {
+      expect(res.status(), field).toBe(422)
+      expect((await res.json()).error.code, field).toBe('VALIDATION')
+    }
+    expect(await api.balance(from.token)).toBe(START_BALANCE)
+  })
+
+  for (const path of ['/api/transactions/%E0%A4%A', '/%E0%A4%A']) {
+    test(`the malformed address ${path} gets 400, not a server error`, async ({ request }) => {
+      const res = await request.get(path)
+      expect(res.status()).toBe(400)
+      expect((await res.json()).error.code).toBe('BAD_REQUEST')
+    })
+  }
+
   test('responses do not advertise the server framework', async ({ request }) => {
     const res = await request.get('/api/health')
     expect(res.headers()['x-powered-by']).toBeUndefined()

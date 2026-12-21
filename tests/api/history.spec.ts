@@ -22,7 +22,7 @@ test('history is paged 10 at a time', async ({ api, newUser }) => {
   expect(page1.total).toBe(12)
 })
 
-for (const page of ['0', '-1', '1.5', 'abc']) {
+for (const page of ['0', '-1', '1.5', 'abc', '99999999999999999999']) {
   test(`refuses page=${page}`, async ({ api, newUser }) => {
     const me = await newUser()
     expect((await api.transactions(me.token, page)).status()).toBe(422)
