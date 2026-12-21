@@ -32,9 +32,9 @@ jobs:
     needs: unit
     runs-on: ubuntu-latest
     env:
-      # Pull requests get a fast check; main runs every browser and phone. (The non-empty value must come first:
-      # in Actions expressions an empty string is falsy, so `cond && '' || x` always gives x.)
-      PROJECTS: ${{ github.ref != 'refs/heads/main' && '--project=api --project=chromium' || '' }}
+      # Branches get a fast check (Chromium, desktop and phone); main runs every browser and phone.
+      # The non-empty value must come first: an empty string is falsy, so `cond && '' || x` always gives x.
+      PROJECTS: ${{ github.ref != 'refs/heads/main' && '--project=api --project=chromium --project=mobile-chrome' || '' }}
       BROWSERS: ${{ github.ref == 'refs/heads/main' && 'chromium firefox webkit' || 'chromium' }}
     steps:
       - uses: actions/checkout@v7

@@ -46,7 +46,9 @@ the detector tests (tagged `@bug:<id>`) against the clean app, where they must a
 | Security test: an 11 kB request body | Bodies over the 10 kB limit returned **500** instead of 413 | Body-parser errors map to 413 / 400 / 415 with the usual JSON error |
 | Writing the audit-log JSON Schema | Audit entry ids came back as **strings** (PostgreSQL `bigint`) while every other id is a number | The column is `serial` like the others; the contract test guards it |
 | OWASP ZAP: `GET /api/admin/users?q=%00…` | A null character in any text field returned **500** | PostgreSQL's error for it maps to 422, with a test for every field |
-| Writing the OpenAPI description | A malformed address (`/%E0%A4%A`) or a page number past `bigint` returned **500** | They get 400 and 422, with tests |
+| Writing the OpenAPI description | A malformed address such as `/%E0%A4%A` returned **500** | It gets 400, with tests |
+| Writing the OpenAPI description | A page number past PostgreSQL's `bigint` returned **500** | It gets 422, with a test |
+| axe (WCAG 2.2 AA) | The audit log scrolls sideways, but **not with the keyboard** | Tables scroll in a focusable area; [`e2e/accessibility.spec.ts`](tests/e2e/accessibility.spec.ts) guards it |
 
 ## The app under test
 

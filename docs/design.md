@@ -73,7 +73,7 @@ docs/         test plan, strategy, test cases, traceability matrix, bug reports,
 ## 4. CI/CD and reports
 
 - **On every push / pull request:** typecheck → Jest → start the stack → contract → Playwright (API, DB,
-  real-time, E2E) → Newman; the fault-seeding job runs alongside. Pull requests run Chromium only; `main` runs every browser.
+  real-time, E2E) → Newman; the fault-seeding job runs alongside. Branches run Chromium only (desktop and phone); `main` runs every browser.
 - **Nightly:** JMeter load test and ZAP scan.
 - **Reports on GitHub Pages** (from `main`): Allure report with history, Newman report, JMeter dashboard, ZAP report.
   The README links to them.

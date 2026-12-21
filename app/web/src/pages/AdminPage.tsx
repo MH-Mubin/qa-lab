@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AdminUser, api, ApiError, AuditRow, formatMoney } from '../api'
 import { Header } from '../Header'
+import { TableScroll } from '../TableScroll'
 import { useMe } from '../useMe'
 
 export function AdminPage() {
@@ -52,7 +53,7 @@ export function AdminPage() {
                 <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="email contains…" />
               </label>
               {error && <p role="alert" className="error">{error}</p>}
-              <div className="table-wrap">
+              <TableScroll labelledBy="users-heading">
                 <table aria-labelledby="users-heading">
                   <thead>
                     <tr>
@@ -86,12 +87,12 @@ export function AdminPage() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </section>
 
             <section className="card" aria-labelledby="audit-heading">
               <h2 id="audit-heading">Audit log</h2>
-              <div className="table-wrap">
+              <TableScroll labelledBy="audit-heading">
                 <table aria-labelledby="audit-heading">
                   <thead>
                     <tr>
@@ -116,7 +117,7 @@ export function AdminPage() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </section>
           </>
         )}

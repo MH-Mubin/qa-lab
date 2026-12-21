@@ -1,6 +1,7 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react'
 import { api, ApiError, formatMoney, Health, toCents, Transaction } from '../api'
 import { Header } from '../Header'
+import { TableScroll } from '../TableScroll'
 import { useMe } from '../useMe'
 import { useNotifications } from '../useNotifications'
 
@@ -101,7 +102,7 @@ export function DashboardPage() {
           {history && history.items.length === 0 ? (
             <p className="muted">No transactions yet.</p>
           ) : (
-            <div className="table-wrap">
+            <TableScroll labelledBy="activity-heading">
               <table aria-labelledby="activity-heading">
                 <thead>
                   <tr>
@@ -128,7 +129,7 @@ export function DashboardPage() {
                   })}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           )}
         </section>
       </main>
