@@ -246,20 +246,10 @@ jobs:
           retention-days: 7
 
   report:
-    name: Publish the reports
+    name: Build the reports site
     needs: [e2e, load, security-scan, fault-seeding]
     if: always() && github.ref == 'refs/heads/main' && (needs.e2e.result == 'success' || needs.e2e.result == 'failure')
     runs-on: ubuntu-latest
-    permissions:
-      actions: read # deploy-pages reads this run's artifacts
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    concurrency:
-      group: pages
-      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -315,5 +305,23 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: allure-report
+
+  # A job of its own: right after the upload, in the same job, GitHub sometimes can't find the new artifact yet.
+  publish:
+    name: Publish the reports
+    needs: report
+    if: always() && needs.report.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read # deploy-pages reads this run's artifacts
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v5
