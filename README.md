@@ -3,19 +3,28 @@
 End-to-end quality engineering on one small, realistic system: a wallet app called **Ledger**, tested at every layer
 from unit rules to SQL rows to five browsers, in CI on every push.
 
-**[Live test report](https://mh-mubin.github.io/qa-lab/)** (Allure, rebuilt by CI on every push to `main`) ·
+**Live reports**, rebuilt by CI on every push to `main` and every night:
+[all tests (Allure)](https://mh-mubin.github.io/qa-lab/) ·
+[load test (JMeter)](https://mh-mubin.github.io/qa-lab/load/) ·
+security scan (OWASP ZAP): [pages](https://mh-mubin.github.io/qa-lab/security/zap-ui.html), [API](https://mh-mubin.github.io/qa-lab/security/zap-api.html) ·
+[API reference](https://mh-mubin.github.io/qa-lab/api/)
+
 **[CI runs](https://github.com/MH-Mubin/qa-lab/actions)** · **[Design](docs/design.md)**
 
 | Layer | Tool | Tests |
 |---|---|---|
 | Unit rules (decision tables, boundaries, RFC 6238 vectors) | Jest | 75 |
 | API contracts: every response and the WebSocket message against strict JSON Schemas | Pactum + Ajv | 39 |
-| API: auth, transfers, history, admin | Playwright API | 64 |
-| Security: forged JWTs, SQL injection, XSS, malformed and oversized requests | Playwright | 17 + 1 in the browser |
+| API: auth, transfers, history, admin | Playwright API | 65 |
+| Security: forged JWTs, SQL injection, XSS, browser headers, malformed and oversized requests | Playwright | 23 + 1 in the browser |
 | Real-time: WebSocket notifications | Playwright + `ws` | 8 |
 | Database: balances, rollbacks, constraints, audit rows | Playwright + `pg` | 10 |
 | UI end-to-end with Page Object Model | Playwright | 20 × 5 runs |
+| Accessibility: every screen against WCAG 2.2 AA | axe + Playwright | 5 × 5 runs |
+| Visual regression: every screen against an approved screenshot | Playwright | 4 × 5 runs |
 | One full user journey as a Postman collection | Newman | 23 requests |
+| Load: 40 users transferring money, with response-time budgets | JMeter | about 16,000 requests |
+| Security scan: the pages, and an active attack on every API endpoint | OWASP ZAP | 2 scans |
 | Browsers and devices | Chromium, Firefox, WebKit, Pixel 7, iPhone 14 | |
 
 ## Fault seeding: proof the tests detect defects
@@ -23,7 +32,8 @@ from unit rules to SQL rows to five browsers, in CI on every push.
 A passing suite only proves something if it would fail on a broken app. Ledger has eight **seeded faults**, off by
 default and switched on with `BUGS=<id>`. On every push, the [fault-seeding check](scripts/fault-seeding.mjs) first runs
 the detector tests (tagged `@bug:<id>`) against the clean app, where they must all pass. It then restarts the app with
-**one fault at a time** and fails CI unless at least one detector fails for each fault. The table appears on each CI run's summary page.
+**one fault at a time** and fails CI unless at least one detector fails for each fault. The latest results are public in
+[fault-seeding.json](https://mh-mubin.github.io/qa-lab/fault-seeding.json).
 
 | Seeded fault | What breaks | Detected by |
 |---|---|---|
@@ -87,6 +97,15 @@ Vite.
 - **Data integrity.** After API calls the tests read PostgreSQL directly: balances, transaction rows, audit rows with old
   and new values, rollback of refused transfers, conservation of money, check constraints, bcrypt hashes, revoked
   sessions.
+- **Accessibility.** axe checks every screen against WCAG 2.2 AA, including its error and success states.
+- **Visual.** Every screen is compared with an approved screenshot per browser. Fixed data keeps the screens identical
+  between runs. To accept a deliberate change, delete the old screenshot and push; CI takes a new one and commits it.
+- **Load.** 40 users for 80 seconds: each signs up, then keeps checking the balance, sending one cent and reading the
+  history. CI fails if any request fails, if a p95 goes over its [budget](load/budgets.json), or if the balances no
+  longer add up afterwards.
+- **Security scan.** OWASP ZAP crawls the pages in a real browser and attacks every endpoint in the
+  [API description](docs/openapi.yaml) as the demo admin. Every alert must be fixed or ignored
+  [with a reason](zap/rules-api.tsv), and no request may cause a server error.
 - **UI.** Page objects with role and label locators only (no CSS selectors), each test owning its own data so everything
   runs in parallel; checks of layout on phone screens.
 
@@ -130,8 +149,10 @@ db/         schema.sql
 contract/   Pactum + Ajv contract tests; schemas/ holds the JSON Schemas
 tests/      Playwright: api/, db/, realtime/, security/, e2e/; pages/ (page objects); fixtures/; support/
 postman/    Postman collection and environment, run by Newman
-scripts/    fault-seeding.mjs
-docs/       design
+load/       JMeter plan, budgets and the script that compares them
+zap/        ZAP rules (each ignored alert has a reason) and the filter that prepares the API description for the scan
+scripts/    fault-seeding.mjs, zap-annotate.mjs
+docs/       design, openapi.yaml
 .github/    CI: unit → contract → Playwright → Newman, and fault seeding → Allure report on GitHub Pages
 ```
 
@@ -140,7 +161,8 @@ docs/       design
 1. **Done:** app, unit tests, Playwright API / database / UI suites, CI, live report.
 2. **Done:** contract tests (Pactum + JSON Schema), Postman + Newman, WebSocket notifications, security suite, fault
    seeding with a CI job that proves each fault is detected.
-3. JMeter load test, OWASP ZAP scan, accessibility (axe) and visual regression.
+3. **Done:** JMeter load test, OWASP ZAP scan, accessibility (axe), visual regression, security headers, every report
+   published, nightly run.
 4. Test plan, strategy, traceability matrix, bug reports and Definition of Done.
 
 ## License

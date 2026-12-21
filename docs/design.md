@@ -52,8 +52,8 @@ proves the tests detect defects, not just that they pass.
 | UI end-to-end | Playwright, Page Object Model | Login + 2FA, transfer, history, admin freeze; Chromium, Firefox, WebKit, plus Pixel and iPhone emulation |
 | Accessibility & visual | axe-core, `toHaveScreenshot` | WCAG checks and visual regression on key pages |
 | Collections | Postman + Newman | Same API as a shareable collection: environments, pre-request auth script, response-time and schema tests |
-| Performance | JMeter (Docker) | Login + transfer load test with pass/fail thresholds (p95 latency, error rate), HTML dashboard |
-| Security scan | OWASP ZAP baseline (Docker) | Passive scan report |
+| Performance | JMeter | 40 users transferring money, with pass/fail budgets (p95, error rate) and a check that balances still add up; HTML dashboard |
+| Security scan | OWASP ZAP (Docker) | Baseline scan of the pages, active scan of every API endpoint; each alert is fixed or ignored with a reason |
 
 Test data: each test signs up its own users through the API, so tests run in parallel without sharing state.
 
@@ -61,28 +61,31 @@ Test data: each test signs up its own users through the API, so tests run in par
 
 ```
 app/          API + web pages, Dockerfile, Jest unit tests
-db/           schema.sql, seed.sql
-tests/        Playwright: api/, security/, db/, realtime/, e2e/, a11y/, visual/; pages/ (POM); fixtures/; schemas/
-contract/     Pactum + Jest
+db/           schema.sql
+tests/        Playwright: api/, security/, db/, realtime/, e2e/; pages/ (POM); fixtures/; support/
+contract/     Pactum + Jest; schemas/
 postman/      collection + environment
-perf/         JMeter plan
-docs/         test plan, strategy, test cases, traceability matrix, bug reports, Definition of Done
+load/         JMeter plan, budgets
+zap/          ZAP rules
+docs/         design, OpenAPI description; later the test plan, strategy, traceability matrix and bug reports
 .github/      workflows
 ```
 
 ## 4. CI/CD and reports
 
 - **On every push / pull request:** typecheck → Jest → start the stack → contract → Playwright (API, DB,
-  real-time, E2E) → Newman; the fault-seeding job runs alongside. Branches run Chromium only (desktop and phone); `main` runs every browser.
-- **Nightly:** JMeter load test and ZAP scan.
-- **Reports on GitHub Pages** (from `main`): Allure report with history, Newman report, JMeter dashboard, ZAP report.
+  real-time, E2E) → Newman; the fault-seeding job runs alongside. Branches run Chromium only (desktop and phone);
+  `main` runs every browser.
+- **Also on every push:** JMeter load test and ZAP scans, each in its own job. Everything runs nightly on `main` too.
+- **Reports on GitHub Pages** (from `main`): Allure report with history (Newman included), JMeter dashboard, ZAP reports,
+  API reference, fault-seeding results.
   The README links to them.
 
 ## 5. Phases (each one is shippable)
 
 1. **Done:** app + database + Docker, Jest, Playwright UI (POM) and API tests, SQL checks, CI, Allure report on Pages.
 2. **Done:** security suite, contract tests (Pactum + Ajv), Newman, WebSockets, fault seeding with its own CI job.
-3. JMeter, ZAP, accessibility and visual tests.
+3. **Done:** JMeter, ZAP, accessibility and visual tests, every report on Pages, nightly run.
 4. Docs: test plan, strategy, test cases, traceability matrix, bug reports, Definition of Done; README polish; a
    featured QA card on the portfolio and GitHub profile.
 
