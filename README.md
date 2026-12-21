@@ -49,6 +49,7 @@ the detector tests (tagged `@bug:<id>`) against the clean app, where they must a
 | Writing the OpenAPI description | A malformed address such as `/%E0%A4%A` returned **500** | It gets 400, with tests |
 | Writing the OpenAPI description | A page number past PostgreSQL's `bigint` returned **500** | It gets 422, with a test |
 | axe (WCAG 2.2 AA) | The audit log scrolls sideways, but **not with the keyboard** | Tables scroll in a focusable area; [`e2e/accessibility.spec.ts`](tests/e2e/accessibility.spec.ts) guards it |
+| Reviewing the first visual-test screenshots | On desktop the **Amount field stuck out of its card** | Fields fill the space they're given; [`e2e/layout.spec.ts`](tests/e2e/layout.spec.ts) guards it |
 
 ## The app under test
 
