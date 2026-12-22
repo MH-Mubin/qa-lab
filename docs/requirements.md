@@ -2,7 +2,7 @@
 
 What Ledger must do, written so each line can be tested. Ids are referenced by the tests (Playwright `@<ID>` tags and
 `Covers:` lines), and the [traceability matrix](traceability.md) is generated from them. Derived from the
-[design](design.md); the risk ratings and what they change are explained in the [test strategy](test-strategy.md#risk).
+[design](design.md); the risk ratings and what they change are explained in the [test strategy](test-strategy.md#2-risk).
 
 ## Accounts and sign-in
 
