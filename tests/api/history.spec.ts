@@ -1,6 +1,6 @@
 import { expect, test } from '../fixtures'
 
-test('history lists money sent and received, newest first', async ({ api, newUser }) => {
+test('history lists money sent and received, newest first', { tag: '@HIS-01' }, async ({ api, newUser }) => {
   const [me, other] = [await newUser(), await newUser()]
   await api.transfer(me.token, { toEmail: other.email, amountCents: 100, note: 'first' })
   await api.transfer(other.token, { toEmail: me.email, amountCents: 200, note: 'second' })
@@ -9,7 +9,7 @@ test('history lists money sent and received, newest first', async ({ api, newUse
   expect(body.items.map((t: { note: string }) => t.note)).toEqual(['second', 'first'])
 })
 
-test('history is paged 10 at a time', async ({ api, newUser }) => {
+test('history is paged 10 at a time', { tag: '@HIS-01' }, async ({ api, newUser }) => {
   const [me, other] = [await newUser(), await newUser()]
   for (let i = 1; i <= 12; i++) await api.transfer(me.token, { toEmail: other.email, amountCents: i, note: `#${i}` })
   const page1 = await (await api.transactions(me.token, 1)).json()
@@ -23,19 +23,19 @@ test('history is paged 10 at a time', async ({ api, newUser }) => {
 })
 
 for (const page of ['0', '-1', '1.5', 'abc', '99999999999999999999']) {
-  test(`refuses page=${page}`, async ({ api, newUser }) => {
+  test(`refuses page=${page}`, { tag: '@HIS-01' }, async ({ api, newUser }) => {
     const me = await newUser()
     expect((await api.transactions(me.token, page)).status()).toBe(422)
   })
 }
 
-test('history never includes other people’s transactions', async ({ api, newUser }) => {
+test('history never includes other people’s transactions', { tag: '@HIS-01' }, async ({ api, newUser }) => {
   const [a, b, me] = [await newUser(), await newUser(), await newUser()]
   await api.transfer(a.token, { toEmail: b.email, amountCents: 100 })
   expect((await (await api.transactions(me.token)).json()).total).toBe(0)
 })
 
-test.describe('Reading one transaction', () => {
+test.describe('Reading one transaction', { tag: '@HIS-02' }, () => {
   test('both sides can read it', async ({ api, newUser }) => {
     const [a, b] = [await newUser(), await newUser()]
     const { id } = await (await api.transfer(a.token, { toEmail: b.email, amountCents: 100 })).json()

@@ -1,3 +1,4 @@
+// Covers: AUTH-01, AUTH-02, AUTH-03, AUTH-05, API-01
 import { randomUUID } from 'node:crypto'
 import { spec } from 'pactum'
 import { bearer, newUser, PASSWORD, TWO_FACTOR_USER } from '../support/users'

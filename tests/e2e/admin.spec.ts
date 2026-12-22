@@ -3,7 +3,7 @@ import { AdminPage } from '../pages/admin-page'
 import { DashboardPage } from '../pages/dashboard-page'
 import { useSession } from '../support/session'
 
-test('an admin freezes an account and that user can no longer send money', async ({ page, api, newUser, adminToken }) => {
+test('an admin freezes an account and that user can no longer send money', { tag: ['@ADM-02', '@TRF-05'] }, async ({ page, api, newUser, adminToken }) => {
   const [user, other] = [await newUser('frozen'), await newUser()]
   await useSession(page, adminToken)
   const admin = new AdminPage(page)
@@ -20,7 +20,7 @@ test('an admin freezes an account and that user can no longer send money', async
   expect((await res.json()).error.code).toBe('ACCOUNT_FROZEN')
 })
 
-test('a frozen user sees that their account is frozen', async ({ page, api, newUser, adminToken }) => {
+test('a frozen user sees that their account is frozen', { tag: '@TRF-05' }, async ({ page, api, newUser, adminToken }) => {
   const user = await newUser()
   await api.freeze(adminToken, user.id, true)
   await useSession(page, user.token)
@@ -28,7 +28,7 @@ test('a frozen user sees that their account is frozen', async ({ page, api, newU
   await expect(page.getByText('This account is frozen.')).toBeVisible()
 })
 
-test('a regular user cannot open the admin page and has no Admin link', async ({ page, newUser }) => {
+test('a regular user cannot open the admin page and has no Admin link', { tag: '@ADM-01' }, async ({ page, newUser }) => {
   const user = await newUser()
   await useSession(page, user.token)
   const dashboard = new DashboardPage(page)

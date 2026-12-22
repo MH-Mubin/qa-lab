@@ -1,3 +1,4 @@
+// Covers: AUTH-05
 import { base32Decode, base32Encode, totp, verifyTotp } from './totp'
 
 // RFC 6238 Appendix B, SHA-1, last 6 of the 8 published digits.

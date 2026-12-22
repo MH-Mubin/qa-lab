@@ -1,3 +1,4 @@
+// Covers: API-01
 import { schemaErrors, schemaNames } from '../support/schemas'
 
 // The schemas are only a safety net if they are strict. These checks need no server.

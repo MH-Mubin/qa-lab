@@ -1,3 +1,4 @@
+// Covers: RT-01, API-01
 import { spec } from 'pactum'
 import WebSocket from 'ws'
 import { schemaErrors } from '../support/schemas'

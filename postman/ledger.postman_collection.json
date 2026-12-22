@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Ledger API",
-    "description": "One user journey through the Ledger API: sign up, transfer, admin freeze and logout. Every request checks status, key fields and a response-time budget ({{maxResponseMs}} ms). Run with Newman: `newman run ledger.postman_collection.json -e local.postman_environment.json`.",
+    "description": "One user journey through the Ledger API: sign up, transfer, admin freeze and logout (Covers: AUTH-01, AUTH-02, AUTH-03, TRF-01, ADM-02). Every request checks status, key fields and a response-time budget ({{maxResponseMs}} ms). Run with Newman: `newman run ledger.postman_collection.json -e local.postman_environment.json`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {

@@ -3,6 +3,7 @@
 //
 // Prints one GitHub annotation per ZAP alert (annotations are public; CI logs need sign-in) and adds a table to the
 // run's summary. Exits 1 if any alert is not ignored, with a reason, in the rules file.
+// Covers: SEC-04
 import { appendFileSync, readFileSync } from 'node:fs'
 
 const [reportFile, rulesFile] = process.argv.slice(2)

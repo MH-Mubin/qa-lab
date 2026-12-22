@@ -3,7 +3,7 @@ import { expect, test } from '../fixtures'
 import { SEED } from '../support/data'
 import { HandshakeRefused, NotificationClient, quietPeriod } from '../support/ws-client'
 
-test('the recipient is notified exactly once, with the transaction and their new balance', { tag: '@bug:ws-duplicate' }, async ({ api, newUser, listen }) => {
+test('the recipient is notified exactly once, with the transaction and their new balance', { tag: ['@bug:ws-duplicate', '@RT-01'] }, async ({ api, newUser, listen }) => {
   const [sender, recipient] = [await newUser(), await newUser()]
   const inbox = await listen(recipient.token)
 
@@ -15,7 +15,7 @@ test('the recipient is notified exactly once, with the transaction and their new
   expect(inbox.messages).toHaveLength(1)
 })
 
-test('the sender and other users are not notified', async ({ api, newUser, listen }) => {
+test('the sender and other users are not notified', { tag: '@RT-01' }, async ({ api, newUser, listen }) => {
   const [sender, recipient, bystander] = [await newUser(), await newUser(), await newUser()]
   const [senderInbox, bystanderInbox] = [await listen(sender.token), await listen(bystander.token)]
   const recipientInbox = await listen(recipient.token)
@@ -28,7 +28,7 @@ test('the sender and other users are not notified', async ({ api, newUser, liste
   expect(bystanderInbox.messages).toEqual([])
 })
 
-test('every open tab and device of the recipient is notified', async ({ api, newUser, listen }) => {
+test('every open tab and device of the recipient is notified', { tag: '@RT-01' }, async ({ api, newUser, listen }) => {
   const [sender, recipient] = [await newUser(), await newUser()]
   const secondSession = await api.token(recipient.email)
   const inboxes = [await listen(recipient.token), await listen(recipient.token), await listen(secondSession)]
@@ -38,7 +38,7 @@ test('every open tab and device of the recipient is notified', async ({ api, new
   for (const inbox of inboxes) await expect.poll(() => inbox.messages.length).toBe(1)
 })
 
-test('a refused transfer sends no notification', async ({ api, newUser, listen }) => {
+test('a refused transfer sends no notification', { tag: '@RT-01' }, async ({ api, newUser, listen }) => {
   const [sender, recipient] = [await newUser(), await newUser()]
   const inbox = await listen(recipient.token)
   expect((await api.transfer(sender.token, { toEmail: recipient.email, amountCents: 50_001 })).status()).toBe(422)
@@ -46,7 +46,7 @@ test('a refused transfer sends no notification', async ({ api, newUser, listen }
   expect(inbox.messages).toEqual([])
 })
 
-test('replaying a transfer with the same idempotency key does not notify again', async ({ api, newUser, listen }) => {
+test('replaying a transfer with the same idempotency key does not notify again', { tag: ['@RT-01', '@TRF-07'] }, async ({ api, newUser, listen }) => {
   const [sender, recipient] = [await newUser(), await newUser()]
   const inbox = await listen(recipient.token)
   const key = randomUUID()
@@ -57,7 +57,7 @@ test('replaying a transfer with the same idempotency key does not notify again',
   expect(inbox.messages).toHaveLength(1)
 })
 
-test.describe('Connecting', () => {
+test.describe('Connecting', { tag: '@RT-01' }, () => {
   test('is refused with 401 without a valid access token', async ({ baseURL, api, newUser }) => {
     const user = await newUser()
     const revoked = await api.token(user.email)
@@ -71,7 +71,7 @@ test.describe('Connecting', () => {
     }
   })
 
-  test("logging out closes that session's connection with code 4401 and leaves other sessions connected", async ({ api, newUser, listen }) => {
+  test("logging out closes that session's connection with code 4401 and leaves other sessions connected", { tag: '@AUTH-03' }, async ({ api, newUser, listen }) => {
     const user = await newUser()
     const other = await api.token(user.email)
     const [thisSession, otherSession] = [await listen(user.token), await listen(other)]

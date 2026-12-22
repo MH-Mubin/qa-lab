@@ -1,3 +1,4 @@
+// Covers: HIS-02, API-02
 import { parseId } from './ids'
 
 describe('parseId', () => {

@@ -17,7 +17,7 @@ async function expectRefused(res: Awaited<ReturnType<ApiClient['transfer']>>, st
   expect((await res.json()).error.code).toBe(code)
 }
 
-test.describe('Transfer amount: boundary values around the balance (500.00)', () => {
+test.describe('Transfer amount: boundary values around the balance (500.00)', { tag: '@TRF-02' }, () => {
   const invalid: Array<[string, unknown]> = [
     ['zero', 0],
     ['negative', -1],
@@ -54,7 +54,7 @@ test.describe('Transfer amount: boundary values around the balance (500.00)', ()
   })
 })
 
-test.describe('Daily limit: boundary values around 1,000.00', () => {
+test.describe('Daily limit: boundary values around 1,000.00', { tag: '@TRF-03' }, () => {
   test('accepts exactly the limit, then refuses 1 more cent the same day', async ({ api, newUser }) => {
     const rich = await richUser(api, newUser)
     const to = await newUser()
@@ -78,48 +78,48 @@ test.describe('Daily limit: boundary values around 1,000.00', () => {
 })
 
 test.describe('Transfer rules: decision table', () => {
-  test('refuses sending money to yourself', async ({ api, newUser }) => {
+  test('refuses sending money to yourself', { tag: '@TRF-04' }, async ({ api, newUser }) => {
     const user = await newUser()
     await expectRefused(await api.transfer(user.token, { toEmail: user.email, amountCents: 100 }), 422, 'SELF_TRANSFER')
   })
 
-  test('refuses an unknown recipient with 404', async ({ api, newUser }) => {
+  test('refuses an unknown recipient with 404', { tag: '@TRF-04' }, async ({ api, newUser }) => {
     const user = await newUser()
     await expectRefused(await api.transfer(user.token, { toEmail: uniqueEmail('ghost'), amountCents: 100 }), 404, 'RECIPIENT_NOT_FOUND')
   })
 
-  test('finds the recipient whatever the letter case and surrounding spaces', async ({ api, newUser }) => {
+  test('finds the recipient whatever the letter case and surrounding spaces', { tag: '@TRF-04' }, async ({ api, newUser }) => {
     const [from, to] = [await newUser(), await newUser()]
     const res = await api.transfer(from.token, { toEmail: `  ${to.email.toUpperCase()} `, amountCents: 100 })
     expect(res.status()).toBe(201)
     expect((await res.json()).toEmail).toBe(to.email)
   })
 
-  test('refuses when the sender is frozen', async ({ api, newUser, adminToken }) => {
+  test('refuses when the sender is frozen', { tag: '@TRF-05' }, async ({ api, newUser, adminToken }) => {
     const [from, to] = [await newUser(), await newUser()]
     await api.freeze(adminToken, from.id, true)
     await expectRefused(await api.transfer(from.token, { toEmail: to.email, amountCents: 100 }), 422, 'ACCOUNT_FROZEN')
   })
 
-  test('refuses when the recipient is frozen', { tag: '@bug:partial-transfer' }, async ({ api, newUser, adminToken }) => {
+  test('refuses when the recipient is frozen', { tag: ['@bug:partial-transfer', '@TRF-05'] }, async ({ api, newUser, adminToken }) => {
     const [from, to] = [await newUser(), await newUser()]
     await api.freeze(adminToken, to.id, true)
     await expectRefused(await api.transfer(from.token, { toEmail: to.email, amountCents: 100 }), 422, 'ACCOUNT_FROZEN')
     expect(await api.balance(from.token)).toBe(START_BALANCE)
   })
 
-  test('accepts a 140-character note and refuses 141', async ({ api, newUser }) => {
+  test('accepts a 140-character note and refuses 141', { tag: '@TRF-06' }, async ({ api, newUser }) => {
     const [from, to] = [await newUser(), await newUser()]
     expect((await api.transfer(from.token, { toEmail: to.email, amountCents: 1, note: 'n'.repeat(140) })).status()).toBe(201)
     await expectRefused(await api.transfer(from.token, { toEmail: to.email, amountCents: 1, note: 'n'.repeat(141) }), 422, 'VALIDATION')
   })
 
-  test('requires a login', async ({ api }) => {
+  test('requires a login', { tag: '@AUTH-02' }, async ({ api }) => {
     await expectRefused(await api.transfer('', { toEmail: 'x@example.test', amountCents: 1 }), 401, 'UNAUTHORIZED')
   })
 })
 
-test.describe('Idempotency and concurrency', () => {
+test.describe('Idempotency and concurrency', { tag: '@TRF-07' }, () => {
   test('repeating a request with the same Idempotency-Key returns the original and moves money once', async ({ api, newUser }) => {
     const [from, to] = [await newUser(), await newUser()]
     const key = randomUUID()

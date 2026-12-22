@@ -3,6 +3,7 @@
 //
 // Compares JMeter's dashboard numbers with load/budgets.json. Prints a table (also to the run's summary) and one
 // GitHub annotation per breach; exits 1 if any request type is slower than its budget, fails, or is missing.
+// Covers: PERF-01
 import { appendFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 

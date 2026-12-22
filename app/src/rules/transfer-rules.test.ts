@@ -1,3 +1,4 @@
+// Covers: TRF-02, TRF-03, TRF-04, TRF-05
 import { checkTransfer, DAILY_LIMIT_CENTS, TransferCheck } from './transfer-rules'
 
 const sender = { id: 1, balanceCents: 50_000, frozen: false, sentTodayCents: 0 }

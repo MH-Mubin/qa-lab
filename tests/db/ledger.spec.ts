@@ -3,7 +3,7 @@ import { PASSWORD, START_BALANCE } from '../support/data'
 
 // These tests check what is stored in PostgreSQL, not just what the API says.
 
-test('a transfer updates both balances, stores the transaction and writes a matching audit row', async ({ api, db, newUser }) => {
+test('a transfer updates both balances, stores the transaction and writes a matching audit row', { tag: ['@TRF-01', '@TRF-08', '@AUD-01'] }, async ({ api, db, newUser }) => {
   const [from, to] = [await newUser(), await newUser()]
   const { id } = await (await api.transfer(from.token, { toEmail: to.email, amountCents: 1234, note: 'rent' })).json()
 
@@ -23,7 +23,7 @@ test('a transfer updates both balances, stores the transaction and writes a matc
   })
 })
 
-test('a refused transfer leaves no trace: balances, transactions and audit log are unchanged', async ({ api, db, newUser }) => {
+test('a refused transfer leaves no trace: balances, transactions and audit log are unchanged', { tag: '@TRF-08' }, async ({ api, db, newUser }) => {
   const [from, to] = [await newUser(), await newUser()]
   const auditBefore = await db.row<{ n: number }>('SELECT count(*)::int AS n FROM audit_log WHERE actor_id = $1', [from.id])
 
@@ -35,7 +35,7 @@ test('a refused transfer leaves no trace: balances, transactions and audit log a
   expect(await db.row('SELECT count(*)::int AS n FROM audit_log WHERE actor_id = $1', [from.id])).toEqual(auditBefore)
 })
 
-test('a transfer to a frozen account leaves both balances unchanged', { tag: '@bug:partial-transfer' }, async ({ api, db, newUser, adminToken }) => {
+test('a transfer to a frozen account leaves both balances unchanged', { tag: ['@bug:partial-transfer', '@TRF-05', '@TRF-08'] }, async ({ api, db, newUser, adminToken }) => {
   const [from, to] = [await newUser(), await newUser()]
   await api.freeze(adminToken, to.id, true)
   expect((await api.transfer(from.token, { toEmail: to.email, amountCents: 2500 })).status()).toBe(422)
@@ -43,7 +43,7 @@ test('a transfer to a frozen account leaves both balances unchanged', { tag: '@b
   expect(await db.balance(to.id)).toBe(START_BALANCE)
 })
 
-test('money is neither created nor lost across many transfers', async ({ api, db, newUser }) => {
+test('money is neither created nor lost across many transfers', { tag: '@TRF-08' }, async ({ api, db, newUser }) => {
   const users = [await newUser(), await newUser(), await newUser()]
   const transfers = [
     [0, 1, 1500],
@@ -57,7 +57,7 @@ test('money is neither created nor lost across many transfers', async ({ api, db
   expect(total!.sum).toBe(3 * START_BALANCE)
 })
 
-test.describe('Database constraints are the last line of defence', () => {
+test.describe('Database constraints are the last line of defence', { tag: '@TRF-08' }, () => {
   test('a balance can never go below zero', async ({ db, newUser }) => {
     const user = await newUser()
     await expect(db.rows('UPDATE users SET balance_cents = -1 WHERE id = $1', [user.id])).rejects.toMatchObject({ code: '23514' })
@@ -78,14 +78,14 @@ test.describe('Database constraints are the last line of defence', () => {
   })
 })
 
-test('passwords are stored as bcrypt hashes, never as plain text', async ({ db, newUser }) => {
+test('passwords are stored as bcrypt hashes, never as plain text', { tag: '@SEC-03' }, async ({ db, newUser }) => {
   const user = await newUser()
   const { password_hash } = (await db.row('SELECT password_hash FROM users WHERE id = $1', [user.id]))!
   expect(password_hash).toMatch(/^\$2[aby]\$10\$.{53}$/)
   expect(password_hash).not.toContain(PASSWORD)
 })
 
-test('logging out marks the session revoked in the database', async ({ api, db, newUser }) => {
+test('logging out marks the session revoked in the database', { tag: '@AUTH-03' }, async ({ api, db, newUser }) => {
   const user = await newUser()
   await api.logout(user.token)
   const sessions = await db.rows('SELECT revoked_at FROM sessions WHERE user_id = $1', [user.id])
@@ -93,7 +93,7 @@ test('logging out marks the session revoked in the database', async ({ api, db, 
   expect(sessions[0].revoked_at).toBeInstanceOf(Date)
 })
 
-test('freezing an account is stored with the admin as the actor', async ({ api, db, newUser, adminToken }) => {
+test('freezing an account is stored with the admin as the actor', { tag: '@AUD-01' }, async ({ api, db, newUser, adminToken }) => {
   const user = await newUser()
   await api.freeze(adminToken, user.id, true)
   expect((await db.row('SELECT frozen FROM users WHERE id = $1', [user.id]))!.frozen).toBe(true)

@@ -1,3 +1,4 @@
+// Covers: AUTH-01
 import { checkEmail, checkPassword } from './account-rules'
 
 // Equivalence classes: one representative per class, plus the length boundaries.

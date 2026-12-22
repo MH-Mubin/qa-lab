@@ -11,7 +11,7 @@ async function expectNoSidewaysScroll(page: Page) {
   expect(overflow, 'page is wider than the screen').toBeLessThanOrEqual(0)
 }
 
-test('the dashboard fits the screen width', async ({ page, api, newUser }) => {
+test('the dashboard fits the screen width', { tag: '@UI-01' }, async ({ page, api, newUser }) => {
   const [user, other] = [await newUser(), await newUser()]
   await api.transfer(user.token, { toEmail: other.email, amountCents: 100, note: 'A fairly long note to widen the activity table' })
   await useSession(page, user.token)
@@ -21,7 +21,7 @@ test('the dashboard fits the screen width', async ({ page, api, newUser }) => {
   await expectNoSidewaysScroll(page)
 })
 
-test('the transfer form stays inside its card', async ({ page }) => {
+test('the transfer form stays inside its card', { tag: '@UI-01' }, async ({ page }) => {
   await useFixedData(page, 'alice')
   const dashboard = new DashboardPage(page)
   await dashboard.goto()
@@ -32,7 +32,7 @@ test('the transfer form stays inside its card', async ({ page }) => {
   }
 })
 
-test('the admin page fits the screen width, even with long audit entries', async ({ page, api, newUser, adminToken }) => {
+test('the admin page fits the screen width, even with long audit entries', { tag: '@UI-01' }, async ({ page, api, newUser, adminToken }) => {
   const [user, other] = [await newUser(), await newUser()]
   await api.transfer(user.token, { toEmail: other.email, amountCents: 100 })
   await useSession(page, adminToken)

@@ -4,7 +4,7 @@ import { LoginPage } from '../pages/login-page'
 import { PASSWORD, SEED } from '../support/data'
 import { totpCode } from '../support/totp'
 
-test('logs in and shows the dashboard with the starting balance', async ({ page, newUser }) => {
+test('logs in and shows the dashboard with the starting balance', { tag: '@AUTH-02' }, async ({ page, newUser }) => {
   const user = await newUser()
   const login = new LoginPage(page)
   await login.goto()
@@ -16,7 +16,7 @@ test('logs in and shows the dashboard with the starting balance', async ({ page,
   await expect(page.getByText(user.email)).toBeVisible()
 })
 
-test('shows an error for a wrong password and stays on the login page', async ({ page, newUser }) => {
+test('shows an error for a wrong password and stays on the login page', { tag: '@AUTH-02' }, async ({ page, newUser }) => {
   const user = await newUser()
   const login = new LoginPage(page)
   await login.goto()
@@ -25,7 +25,7 @@ test('shows an error for a wrong password and stays on the login page', async ({
   await expect(page).toHaveURL('/login')
 })
 
-test('logs in with a two-factor code', async ({ page }) => {
+test('logs in with a two-factor code', { tag: '@AUTH-05' }, async ({ page }) => {
   const login = new LoginPage(page)
   await login.goto()
   await login.logIn(SEED.bob, PASSWORD)
@@ -34,7 +34,7 @@ test('logs in with a two-factor code', async ({ page }) => {
   await expect(new DashboardPage(page).balance).toBeVisible()
 })
 
-test('refuses a wrong two-factor code', async ({ page }) => {
+test('refuses a wrong two-factor code', { tag: '@AUTH-05' }, async ({ page }) => {
   const login = new LoginPage(page)
   await login.goto()
   await login.logIn(SEED.bob, PASSWORD)
@@ -42,7 +42,7 @@ test('refuses a wrong two-factor code', async ({ page }) => {
   await expect(login.error).toHaveText('The code is incorrect or has expired.')
 })
 
-test('logging out ends the session, and the dashboard then sends you to login', async ({ page, newUser }) => {
+test('logging out ends the session, and the dashboard then sends you to login', { tag: '@AUTH-03' }, async ({ page, newUser }) => {
   const user = await newUser()
   const login = new LoginPage(page)
   await login.goto()
@@ -56,7 +56,7 @@ test('logging out ends the session, and the dashboard then sends you to login', 
   await expect(page).toHaveURL('/login')
 })
 
-test('the dashboard sends visitors without a session to login', async ({ page }) => {
+test('the dashboard sends visitors without a session to login', { tag: '@AUTH-02' }, async ({ page }) => {
   await page.goto('/')
   await expect(page).toHaveURL('/login')
 })

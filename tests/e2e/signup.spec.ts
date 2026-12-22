@@ -3,7 +3,7 @@ import { DashboardPage } from '../pages/dashboard-page'
 import { SignupPage } from '../pages/signup-page'
 import { PASSWORD, uniqueEmail } from '../support/data'
 
-test('creates an account and lands on the dashboard', async ({ page }) => {
+test('creates an account and lands on the dashboard', { tag: '@AUTH-01' }, async ({ page }) => {
   const signup = new SignupPage(page)
   await signup.goto()
   await signup.signUp(uniqueEmail('ui'), PASSWORD)
@@ -11,7 +11,7 @@ test('creates an account and lands on the dashboard', async ({ page }) => {
   await expect(new DashboardPage(page).balance).toHaveText('500.00')
 })
 
-test('explains why a weak password is refused', async ({ page }) => {
+test('explains why a weak password is refused', { tag: '@AUTH-01' }, async ({ page }) => {
   const signup = new SignupPage(page)
   await signup.goto()
   await signup.signUp(uniqueEmail('ui'), 'password')
@@ -19,7 +19,7 @@ test('explains why a weak password is refused', async ({ page }) => {
   await expect(page).toHaveURL('/signup')
 })
 
-test('tells you when the email is already registered', async ({ page, newUser }) => {
+test('tells you when the email is already registered', { tag: '@AUTH-01' }, async ({ page, newUser }) => {
   const user = await newUser()
   const signup = new SignupPage(page)
   await signup.goto()

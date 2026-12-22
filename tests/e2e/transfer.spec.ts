@@ -3,7 +3,7 @@ import { DashboardPage } from '../pages/dashboard-page'
 import { START_BALANCE } from '../support/data'
 import { useSession } from '../support/session'
 
-test('sending money updates the balance and the activity list', async ({ page, api, newUser }) => {
+test('sending money updates the balance and the activity list', { tag: '@TRF-01' }, async ({ page, api, newUser }) => {
   const [sender, recipient] = [await newUser('sender'), await newUser('recipient')]
   await useSession(page, sender.token)
   const dashboard = new DashboardPage(page)
@@ -19,7 +19,7 @@ test('sending money updates the balance and the activity list', async ({ page, a
   expect(await api.balance(recipient.token)).toBe(START_BALANCE + 1234)
 })
 
-test('the recipient sees the money arrive', async ({ page, api, newUser }) => {
+test('the recipient sees the money arrive', { tag: '@TRF-01' }, async ({ page, api, newUser }) => {
   const [sender, recipient] = [await newUser('sender'), await newUser('recipient')]
   await api.transfer(sender.token, { toEmail: recipient.email, amountCents: 2500, note: 'Tickets' })
   await useSession(page, recipient.token)
@@ -29,7 +29,7 @@ test('the recipient sees the money arrive', async ({ page, api, newUser }) => {
   await expect(dashboard.activityRow('Tickets')).toContainText('+25.00')
 })
 
-test('refuses a transfer above the balance and leaves it unchanged', async ({ page, newUser }) => {
+test('refuses a transfer above the balance and leaves it unchanged', { tag: '@TRF-02' }, async ({ page, newUser }) => {
   const [sender, recipient] = [await newUser('sender'), await newUser('recipient')]
   await useSession(page, sender.token)
   const dashboard = new DashboardPage(page)
@@ -40,7 +40,7 @@ test('refuses a transfer above the balance and leaves it unchanged', async ({ pa
   await expect(dashboard.balance).toHaveText('500.00')
 })
 
-test('shows a clear message for an amount that is not a valid number', async ({ page, newUser }) => {
+test('shows a clear message for an amount that is not a valid number', { tag: '@TRF-02' }, async ({ page, newUser }) => {
   const [sender, recipient] = [await newUser('sender'), await newUser('recipient')]
   await useSession(page, sender.token)
   const dashboard = new DashboardPage(page)
@@ -50,7 +50,7 @@ test('shows a clear message for an amount that is not a valid number', async ({ 
   await expect(dashboard.error).toHaveText('Amount must be a whole number of cents, at least 1.')
 })
 
-test('the recipient’s dashboard updates live when money arrives, without a reload', async ({ page, api, newUser }) => {
+test('the recipient’s dashboard updates live when money arrives, without a reload', { tag: '@RT-01' }, async ({ page, api, newUser }) => {
   const [sender, recipient] = [await newUser('sender'), await newUser('recipient')]
   await useSession(page, recipient.token)
   const dashboard = new DashboardPage(page)

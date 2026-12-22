@@ -57,6 +57,8 @@ jobs:
       - name: Install Playwright
         working-directory: tests
         run: npm ci && npx playwright install --with-deps $BROWSERS
+      - name: Traceability matrix is complete and current
+        run: node scripts/traceability.mjs --check
       - name: Playwright (API, database, real-time, security, browsers)
         working-directory: tests
         # Screens without an approved screenshot get one; the rest are compared with theirs.
@@ -189,6 +191,7 @@ jobs:
           [ "$code" -le 2 ]
       - name: Check the alerts
         run: node scripts/zap-annotate.mjs zap-reports/zap-${{ matrix.scan }}.json zap/rules-${{ matrix.scan }}.tsv
+      # Covers: SEC-04, API-02
       - name: Check that no request caused a server error
         if: always()
         run: |
@@ -231,6 +234,7 @@ jobs:
         run: ~/jmeter/bin/jmeter -n -t load/ledger.jmx -l load.jtl -e -o load-report
       - name: Compare with the budgets
         run: node load/check.mjs
+      # Covers: PERF-01, TRF-08
       - name: Check that no money appeared or vanished
         if: ${{ !cancelled() }}
         run: |

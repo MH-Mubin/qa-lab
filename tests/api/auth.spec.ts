@@ -2,7 +2,7 @@ import { expect, test } from '../fixtures'
 import { PASSWORD, SEED, uniqueEmail } from '../support/data'
 import { totpCode, wrongCode } from '../support/totp'
 
-test.describe('Sign up', () => {
+test.describe('Sign up', { tag: '@AUTH-01' }, () => {
   test('creates an account and stores the email in lower case', async ({ api }) => {
     const email = uniqueEmail('Signup').toUpperCase()
     const res = await api.signup(email)
@@ -48,7 +48,7 @@ test.describe('Sign up', () => {
 })
 
 test.describe('Log in and sessions', () => {
-  test('returns a working access token for valid credentials', async ({ api, newUser }) => {
+  test('returns a working access token for valid credentials', { tag: '@AUTH-02' }, async ({ api, newUser }) => {
     const user = await newUser()
     const res = await api.login(user.email)
     expect(res.status()).toBe(200)
@@ -57,7 +57,7 @@ test.describe('Log in and sessions', () => {
     expect((await api.me(token)).status()).toBe(200)
   })
 
-  test('answers a wrong password and an unknown email identically, so accounts cannot be discovered', async ({ api, newUser }) => {
+  test('answers a wrong password and an unknown email identically, so accounts cannot be discovered', { tag: '@AUTH-02' }, async ({ api, newUser }) => {
     const user = await newUser()
     const wrongPassword = await api.login(user.email, 'Wr0ngPassword')
     const unknownEmail = await api.login(uniqueEmail('ghost'))
@@ -66,7 +66,7 @@ test.describe('Log in and sessions', () => {
     expect(await wrongPassword.json()).toEqual(await unknownEmail.json())
   })
 
-  test('rejects requests with no token or a malformed token', async ({ api }) => {
+  test('rejects requests with no token or a malformed token', { tag: '@AUTH-02' }, async ({ api }) => {
     for (const token of [undefined, 'not-a-jwt', 'a.b.c']) {
       const res = await api.me(token)
       expect(res.status(), `token: ${token}`).toBe(401)
@@ -74,13 +74,13 @@ test.describe('Log in and sessions', () => {
     }
   })
 
-  test('logging out revokes the token immediately, before it expires', async ({ api, newUser }) => {
+  test('logging out revokes the token immediately, before it expires', { tag: '@AUTH-03' }, async ({ api, newUser }) => {
     const user = await newUser()
     expect((await api.logout(user.token)).status()).toBe(204)
     expect((await api.me(user.token)).status()).toBe(401)
   })
 
-  test('logging out one session leaves the other sessions working', async ({ api, newUser }) => {
+  test('logging out one session leaves the other sessions working', { tag: '@AUTH-03' }, async ({ api, newUser }) => {
     const user = await newUser()
     const second = await api.token(user.email)
     await api.logout(user.token)
@@ -88,7 +88,7 @@ test.describe('Log in and sessions', () => {
   })
 })
 
-test.describe('Two-factor login (TOTP, RFC 6238)', () => {
+test.describe('Two-factor login (TOTP, RFC 6238)', { tag: '@AUTH-05' }, () => {
   test('is switched on only after a valid code proves the authenticator is set up', async ({ api, newUser }) => {
     const user = await newUser()
     const setup = await api.setup2fa(user.token)
@@ -131,6 +131,6 @@ test.describe('Two-factor login (TOTP, RFC 6238)', () => {
   })
 })
 
-test('the seeded password is the documented test value', async ({ api }) => {
+test('the seeded password is the documented test value', { tag: '@AUTH-02' }, async ({ api }) => {
   expect((await api.login(SEED.alice, PASSWORD)).status()).toBe(200)
 })

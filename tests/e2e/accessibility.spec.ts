@@ -8,7 +8,7 @@ import { PASSWORD, SEED } from '../support/data'
 import { useSession } from '../support/session'
 
 // Every screen, in the states people really see it: empty, filled, after a success and after an error.
-test.describe('WCAG 2.2 AA', { tag: '@a11y' }, () => {
+test.describe('WCAG 2.2 AA', { tag: ['@a11y', '@A11Y-01'] }, () => {
   test('login, before and after a wrong password', async ({ page }) => {
     const login = new LoginPage(page)
     await login.goto()

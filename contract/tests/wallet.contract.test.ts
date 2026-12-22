@@ -1,3 +1,4 @@
+// Covers: TRF-01, TRF-07, HIS-01, HIS-02, API-01
 import { randomUUID } from 'node:crypto'
 import { spec } from 'pactum'
 import { bearer, newUser } from '../support/users'

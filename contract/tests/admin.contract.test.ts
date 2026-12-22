@@ -1,3 +1,4 @@
+// Covers: ADM-01, ADM-02, AUD-01, API-01
 import { spec } from 'pactum'
 import { ADMIN, bearer, login, newUser } from '../support/users'
 

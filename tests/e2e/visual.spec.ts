@@ -7,7 +7,7 @@ import { useFixedData } from '../support/fixed-data'
 
 // Compares each screen with its approved screenshot in __screenshots__/<browser>/. To accept a deliberate change,
 // delete the old screenshot and push: CI takes a new one and commits it.
-test.describe('Screens look as approved', { tag: '@visual' }, () => {
+test.describe('Screens look as approved', { tag: ['@visual', '@UI-01'] }, () => {
   test.use({ timezoneId: 'UTC', locale: 'en-US' })
 
   test('login', async ({ page }) => {
