@@ -67,7 +67,7 @@ contract/     Pactum + Jest; schemas/
 postman/      collection + environment
 load/         JMeter plan, budgets
 zap/          ZAP rules
-docs/         design, OpenAPI description; later the test plan, strategy, traceability matrix and bug reports
+docs/         design, OpenAPI description, requirements, traceability matrix, test strategy, plan and cases, bug reports, DoD
 .github/      workflows
 ```
 
@@ -86,8 +86,8 @@ docs/         design, OpenAPI description; later the test plan, strategy, tracea
 1. **Done:** app + database + Docker, Jest, Playwright UI (POM) and API tests, SQL checks, CI, Allure report on Pages.
 2. **Done:** security suite, contract tests (Pactum + Ajv), Newman, WebSockets, fault seeding with its own CI job.
 3. **Done:** JMeter, ZAP, accessibility and visual tests, every report on Pages, nightly run.
-4. Docs: test plan, strategy, test cases, traceability matrix, bug reports, Definition of Done; README polish; a
-   featured QA card on the portfolio and GitHub profile.
+4. **Done:** requirements with a traceability matrix enforced in CI, test plan, strategy, test cases, bug reports,
+   Definition of Done; README polish; a featured QA card on the portfolio and GitHub profile.
 
 ## Out of scope
 

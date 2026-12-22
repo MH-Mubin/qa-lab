@@ -27,6 +27,20 @@ security scan (OWASP ZAP): [pages](https://mh-mubin.github.io/qa-lab/security/za
 | Security scan: the pages, and an active attack on every API endpoint | OWASP ZAP | 2 scans |
 | Browsers and devices | Chromium, Firefox, WebKit, Pixel 7, iPhone 14 | |
 
+## Test documentation
+
+Written the way a QA team hands them over, and kept honest by CI.
+
+| Document | What it answers |
+|---|---|
+| [Requirements](docs/requirements.md) | What Ledger must do, as testable requirements with risk ratings, and which requirement each seeded fault breaks |
+| [Traceability matrix](docs/traceability.md) | Which tests prove each requirement. Generated from test tags: CI fails if a requirement has no test, a test has no requirement, or the matrix is out of date |
+| [Test strategy](docs/test-strategy.md) | How and why: risk-based layers, test data, environments, flakiness, fault seeding, defect severity |
+| [Test plan](docs/test-plan.md) | Scope, test items, entry and exit criteria, suspension, risks and schedule |
+| [Test cases](docs/test-cases.md) | Cases from equivalence partitions, boundary values, a decision table and state transitions, each naming the test that automates it |
+| [Bug reports](docs/bugs/README.md) | The real defects below: steps, expected and actual results, root cause, fix and regression tests |
+| [Definition of Done](docs/definition-of-done.md) | When a change is finished, and what enforces each item |
+
 ## Fault seeding: proof the tests detect defects
 
 A passing suite only proves something if it would fail on a broken app. Ledger has eight **seeded faults**, off by
@@ -48,18 +62,18 @@ the detector tests (tagged `@bug:<id>`) against the clean app, where they must a
 
 ## Bugs this suite found while the app was being built
 
-| Found by | Defect | Fix |
-|---|---|---|
-| API boundary test: `GET /api/transactions/99999999999` | Ids beyond PostgreSQL's integer range crashed the query and returned **500** instead of 404 | Ids are parsed and range-checked in one place ([`app/src/ids.ts`](app/src/ids.ts)), with unit tests |
-| Phone runs (Pixel 7, iPhone 14) | Wide tables made the dashboard and admin pages **scroll sideways**; on the admin page the header covered the Freeze button | Grid items may shrink, so tables scroll inside their card; [`e2e/layout.spec.ts`](tests/e2e/layout.spec.ts) guards it |
-| Independent TOTP check (otplib) | The demo 2FA secret was **80 bits**, below the 128-bit minimum in RFC 4226 | Replaced with a 160-bit secret; new secrets are 160 bits |
-| Security test: an 11 kB request body | Bodies over the 10 kB limit returned **500** instead of 413 | Body-parser errors map to 413 / 400 / 415 with the usual JSON error |
-| Writing the audit-log JSON Schema | Audit entry ids came back as **strings** (PostgreSQL `bigint`) while every other id is a number | The column is `serial` like the others; the contract test guards it |
-| OWASP ZAP: `GET /api/admin/users?q=%00…` | A null character in any text field returned **500** | PostgreSQL's error for it maps to 422, with a test for every field |
-| Writing the OpenAPI description | A malformed address such as `/%E0%A4%A` returned **500** | It gets 400, with tests |
-| Writing the OpenAPI description | A page number past PostgreSQL's `bigint` returned **500** | It gets 422, with a test |
-| axe (WCAG 2.2 AA) | The audit log scrolls sideways, but **not with the keyboard** | Tables scroll in a focusable area; [`e2e/accessibility.spec.ts`](tests/e2e/accessibility.spec.ts) guards it |
-| Reviewing the first visual-test screenshots | On desktop the **Amount field stuck out of its card** | Fields fill the space they're given; [`e2e/layout.spec.ts`](tests/e2e/layout.spec.ts) guards it |
+| Report | Found by | Defect | Fix |
+|---|---|---|---|
+| [BUG-001](docs/bugs/BUG-001.md) | API boundary test: `GET /api/transactions/99999999999` | Ids beyond PostgreSQL's integer range crashed the query and returned **500** instead of 404 | Ids are parsed and range-checked in one place ([`app/src/ids.ts`](app/src/ids.ts)), with unit tests |
+| [BUG-002](docs/bugs/BUG-002.md) | Phone runs (Pixel 7, iPhone 14) | Wide tables made the dashboard and admin pages **scroll sideways**; on the admin page the header covered the Freeze button | Grid items may shrink, so tables scroll inside their card; [`e2e/layout.spec.ts`](tests/e2e/layout.spec.ts) guards it |
+| [BUG-003](docs/bugs/BUG-003.md) | Independent TOTP check (otplib) | The demo 2FA secret was **80 bits**, below the 128-bit minimum in RFC 4226 | Replaced with a 160-bit secret; new secrets are 160 bits |
+| [BUG-004](docs/bugs/BUG-004.md) | Security test: an 11 kB request body | Bodies over the 10 kB limit returned **500** instead of 413 | Body-parser errors map to 413 / 400 / 415 with the usual JSON error |
+| [BUG-005](docs/bugs/BUG-005.md) | Writing the audit-log JSON Schema | Audit entry ids came back as **strings** (PostgreSQL `bigint`) while every other id is a number | The column is `serial` like the others; the contract test guards it |
+| [BUG-006](docs/bugs/BUG-006.md) | OWASP ZAP: `GET /api/admin/users?q=%00…` | A null character in any text field returned **500** | PostgreSQL's error for it maps to 422, with a test for every field |
+| [BUG-007](docs/bugs/BUG-007.md) | Writing the OpenAPI description | A malformed address such as `/%E0%A4%A` returned **500** | It gets 400, with tests |
+| [BUG-008](docs/bugs/BUG-008.md) | Writing the OpenAPI description | A page number past PostgreSQL's `bigint` returned **500** | It gets 422, with a test |
+| [BUG-009](docs/bugs/BUG-009.md) | axe (WCAG 2.2 AA) | The audit log scrolls sideways, but **not with the keyboard** | Tables scroll in a focusable area; [`e2e/accessibility.spec.ts`](tests/e2e/accessibility.spec.ts) guards it |
+| [BUG-010](docs/bugs/BUG-010.md) | Reviewing the first visual-test screenshots | On desktop the **Amount field stuck out of its card** | Fields fill the space they're given; [`e2e/layout.spec.ts`](tests/e2e/layout.spec.ts) guards it |
 
 ## The app under test
 
@@ -151,9 +165,9 @@ tests/      Playwright: api/, db/, realtime/, security/, e2e/; pages/ (page obje
 postman/    Postman collection and environment, run by Newman
 load/       JMeter plan, budgets and the script that compares them
 zap/        ZAP rules (each ignored alert has a reason) and the filter that prepares the API description for the scan
-scripts/    fault-seeding.mjs, zap-annotate.mjs
-docs/       design, openapi.yaml
-.github/    CI: unit → contract → Playwright → Newman, and fault seeding → Allure report on GitHub Pages
+scripts/    fault-seeding.mjs, zap-annotate.mjs, traceability.mjs (builds and checks the traceability matrix)
+docs/       requirements, traceability matrix, test strategy, plan and cases, bug reports, Definition of Done, design, openapi.yaml
+.github/    CI: unit → contract → Playwright → Newman; fault seeding, ZAP and JMeter alongside → reports on GitHub Pages
 ```
 
 ## Roadmap
@@ -163,7 +177,8 @@ docs/       design, openapi.yaml
    seeding with a CI job that proves each fault is detected.
 3. **Done:** JMeter load test, OWASP ZAP scan, accessibility (axe), visual regression, security headers, every report
    published, nightly run.
-4. Test plan, strategy, traceability matrix, bug reports and Definition of Done.
+4. **Done:** requirements with a traceability matrix enforced in CI, test strategy, test plan, test cases, bug reports
+   and Definition of Done.
 
 ## License
 
