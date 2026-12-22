@@ -2,10 +2,10 @@
 // "Covers: <ID>, ..." lines in other test files and in the CI workflow.
 //   node scripts/traceability.mjs          rewrite the matrix
 //   node scripts/traceability.mjs --check  fail if a requirement has no test, a test has no requirement,
-//                                          an id is unknown, docs/test-cases.md names a missing test,
+//                                          an id is unknown, the test cases or a bug report name a missing test,
 //                                          or the matrix is out of date
 import { execSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename } from 'node:path'
 
 const OUT = 'docs/traceability.md'
@@ -69,10 +69,11 @@ const rows = requirements.map((r) => {
   return { r, mine, other, cells: [count('API'), count('DB'), count('Real-time'), count('Browser'), other.map((c) => link(c.file)).join(', ') || '–', faults] }
 })
 
-// docs/test-cases.md may only name tests that exist
+// docs/test-cases.md and the bug reports may only name tests that exist
 const names = new Set(tests.map((t) => `${t.file}: ${t.title}`))
-for (const [, name] of readFileSync('docs/test-cases.md', 'utf8').matchAll(/`([\w.-]+\/[\w.-]+\.spec\.ts: [^`]+)`/g)) {
-  if (!names.has(name)) problems.push(`docs/test-cases.md names a missing test: ${name}`)
+const named = ['docs/test-cases.md', ...readdirSync('docs/bugs').map((f) => `docs/bugs/${f}`)]
+for (const doc of named) for (const [, name] of readFileSync(doc, 'utf8').matchAll(/`([\w.-]+\/[\w.-]+\.spec\.ts: [^`]+)`/g)) {
+  if (!names.has(name)) problems.push(`${doc} names a missing test: ${name}`)
 }
 
 const md = [
