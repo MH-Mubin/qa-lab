@@ -13,7 +13,7 @@ Browser tests run on five browsers and phones; they are counted once here.
 | [AUTH-02](#auth-02) Log in returns an access token; a wrong password and an unknown email get the same answer; everything except sign up and log in needs a valid token. | High | 5 | – | – | 3 | [auth.contract.test.ts](../contract/tests/auth.contract.test.ts), [ledger.postman_collection.json](../postman/ledger.postman_collection.json) | – |
 | [AUTH-03](#auth-03) Logging out revokes that session on the server at once and closes its live connection; the user's other sessions keep working. | High | 2 | 1 | 1 | 1 | [auth.contract.test.ts](../contract/tests/auth.contract.test.ts), [ledger.postman_collection.json](../postman/ledger.postman_collection.json) | – |
 | [AUTH-04](#auth-04) Access tokens are signed JWTs that expire after 15 minutes; expired, re-signed, unsigned or altered tokens are refused. | High | 6 | – | – | – | – | `expired-jwt` |
-| [AUTH-05](#auth-05) Two-factor login (TOTP, RFC 6238) is optional; it turns on only after a valid code, then login needs a code from the current or previous 30-second window. | High | 4 | – | – | 2 | [totp.test.ts](../app/src/auth/totp.test.ts), [auth.contract.test.ts](../contract/tests/auth.contract.test.ts) | – |
+| [AUTH-05](#auth-05) Two-factor login (TOTP, RFC 6238) is optional; it turns on only after a valid code, then login needs a code from the current 30-second window or the one either side of it. | High | 4 | – | – | 2 | [totp.test.ts](../app/src/auth/totp.test.ts), [auth.contract.test.ts](../contract/tests/auth.contract.test.ts) | – |
 | [TRF-01](#trf-01) A user can send money to another user by email; both balances change together and the transfer shows for both. | High | – | 1 | – | 2 | [wallet.contract.test.ts](../contract/tests/wallet.contract.test.ts), [ledger.postman_collection.json](../postman/ledger.postman_collection.json) | – |
 | [TRF-02](#trf-02) The amount is a whole number of cents from 0.01 up to the sender's balance (every account starts with 500.00); anything else is refused and moves no money. | High | 8 | – | – | 2 | [transfer-rules.test.ts](../app/src/rules/transfer-rules.test.ts) | – |
 | [TRF-03](#trf-03) A user can send at most 1,000.00 per day; money received does not count. | High | 3 | – | – | – | [transfer-rules.test.ts](../app/src/rules/transfer-rules.test.ts) | `limit-off-by-one` |
@@ -102,7 +102,7 @@ Access tokens are signed JWTs that expire after 15 minutes; expired, re-signed, 
 
 ### AUTH-05
 
-Two-factor login (TOTP, RFC 6238) is optional; it turns on only after a valid code, then login needs a code from the current or previous 30-second window.
+Two-factor login (TOTP, RFC 6238) is optional; it turns on only after a valid code, then login needs a code from the current 30-second window or the one either side of it.
 
 - API: [auth.spec.ts](../tests/api/auth.spec.ts) › Two-factor login (TOTP, RFC 6238) › is switched on only after a valid code proves the authenticator is set up
 - API: [auth.spec.ts](../tests/api/auth.spec.ts) › Two-factor login (TOTP, RFC 6238) › login asks for a code, and only the right code returns a token

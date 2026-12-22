@@ -12,7 +12,7 @@ What Ledger must do, written so each line can be tested. Ids are referenced by t
 | AUTH-02 | Log in returns an access token; a wrong password and an unknown email get the same answer; everything except sign up and log in needs a valid token. | High |
 | AUTH-03 | Logging out revokes that session on the server at once and closes its live connection; the user's other sessions keep working. | High |
 | AUTH-04 | Access tokens are signed JWTs that expire after 15 minutes; expired, re-signed, unsigned or altered tokens are refused. | High |
-| AUTH-05 | Two-factor login (TOTP, RFC 6238) is optional; it turns on only after a valid code, then login needs a code from the current or previous 30-second window. | High |
+| AUTH-05 | Two-factor login (TOTP, RFC 6238) is optional; it turns on only after a valid code, then login needs a code from the current 30-second window or the one either side of it. | High |
 
 ## Transfers
 

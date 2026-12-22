@@ -70,8 +70,8 @@ const rows = requirements.map((r) => {
 })
 
 // docs/test-cases.md may only name tests that exist
-const names = new Set(tests.map((t) => `${basename(t.file)}: ${t.title}`))
-for (const [, name] of readFileSync('docs/test-cases.md', 'utf8').matchAll(/`([\w.-]+\.spec\.ts: [^`]+)`/g)) {
+const names = new Set(tests.map((t) => `${t.file}: ${t.title}`))
+for (const [, name] of readFileSync('docs/test-cases.md', 'utf8').matchAll(/`([\w.-]+\/[\w.-]+\.spec\.ts: [^`]+)`/g)) {
   if (!names.has(name)) problems.push(`docs/test-cases.md names a missing test: ${name}`)
 }
 
